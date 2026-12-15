@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大盤 ETF 財富自由規劃器｜從理想生活反推你的退休藍圖</title>
+  <meta name="description" content="透過互動式問卷評估理想退休生活花費、家庭與育兒規劃，結合大盤指數 ETF 複利試算，打造專屬你的財富自由路線圖。" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --card-border: #eef2f6;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #059669;
+      --chart-3: #0891b2;
+      --chart-4: #d97706;
+      --chart-5: #e11d48;
+      --chart-6: #6366f1;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not(.light) {
+        --background: #0b1120;
+        --card: #111827;
+        --border: #1f2937;
+        --card-border: #1e293b;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #1e293b;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --error: #ef4444;
+        --chart-1: #3b82f6;
+        --chart-2: #10b981;
+        --chart-3: #06b6d4;
+        --chart-4: #f59e0b;
+        --chart-5: #f43f5e;
+        --chart-6: #818cf8;
+      }
+    }
+    :root.dark {
+      --background: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --card-border: #1e293b;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --chart-1: #3b82f6;
+      --chart-2: #10b981;
+      --chart-3: #06b6d4;
+      --chart-4: #f59e0b;
+      --chart-5: #f43f5e;
+      --chart-6: #818cf8;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    .opt-card {
+      transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
+    }
+    .opt-card:hover {
+      transform: translateY(-1px);
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+    }
+    .fade-in {
+      animation: fadeIn 220ms ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <!-- Top Navigation Bar -->
+  <nav class="sticky top-0 z-20 bg-[var(--background)] border-b border-[var(--border)]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <button id="btnLogoHome" class="flex items-center gap-2.5 text-left cursor-pointer group">
+        <span class="w-7 h-7 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-xs flex items-center justify-center shrink-0">FI</span>
+        <div class="min-w-0">
+          <div class="text-sm font-bold tracking-tight text-[var(--foreground)] truncate">財富自由規劃器</div>
+          <div class="text-xs text-[var(--muted-foreground)] hidden sm:block">大盤指數 ETF 退休藍圖引擎</div>
+        </div>
+      </button>
+      <div class="flex items-center gap-2">
+        <button id="btnThemeToggle" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" title="切換深色／淺色模式">深／淺色</button>
+        <button id="btnQuickDemo" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
+          直接看範例結果
+        </button>
+        <button id="btnToggleView" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+          修改問卷條件
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <!-- ==================== VIEW 1: WIZARD QUESTIONNAIRE ==================== -->
+    <section id="viewWizard" class="space-y-6 fade-in">
+      <!-- Intro & Step Progress -->
+      <header class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--foreground)]">勾勒你的理想退休生活</h1>
+            <p class="text-sm text-[var(--muted-foreground)] mt-1">
+              回答 5 個生活與家庭選擇題，自動精算通膨後退休花費、育兒預算與大盤 ETF 複利路徑
+            </p>
+          </div>
+          <div id="stepCounter" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)] shrink-0">步驟 1 / 5</div>
+        </div>
+
+        <!-- Stepper Pills -->
+        <div id="stepperBar" class="grid grid-cols-5 gap-1.5 sm:gap-2"></div>
+      </header>
+
+      <!-- Live Expense Preview Ribbon (Visible on Steps 2-5) -->
+      <div id="liveRibbon" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs">
+        <div class="flex items-center gap-4 flex-wrap">
+          <div>
+            <span class="text-[var(--muted-foreground)]">規劃時間軸：</span>
+            <strong id="ribTimeline" class="font-mono tabular-nums text-[var(--foreground)]">--</strong>
+          </div>
+          <div>
+            <span class="text-[var(--muted-foreground)]">預估退休月花費（今日幣值）：</span>
+            <strong id="ribMonthlyToday" class="font-mono tabular-nums text-[var(--primary)]">--</strong>
+          </div>
+          <div id="ribKidsWrap" class="hidden">
+            <span class="text-[var(--muted-foreground)]">階段育兒預算：</span>
+            <strong id="ribKids" class="font-mono tabular-nums text-[var(--warning)]">--</strong>
+          </div>
+        </div>
+        <div class="text-[var(--muted-foreground)]">
+          通膨後退休當年：<strong id="ribMonthlyFuture" class="font-mono tabular-nums text-[var(--foreground)]">--</strong>
+        </div>
+      </div>
+
+      <!-- Dynamic Step Container -->
+      <div id="stepContent" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 sm:p-7 space-y-6"></div>
+
+      <!-- Wizard Footer Navigation -->
+      <div class="flex items-center justify-between gap-3 pt-1">
+        <button id="btnPrev" class="px-4 py-2.5 rounded-xl text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+          ← 上一步
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btnNext" class="px-6 py-2.5 rounded-xl text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+            下一步 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: PERSONALIZED FIRE REPORT ==================== -->
+    <section id="viewReport" class="hidden space-y-6 fade-in">
+      <!-- Status Banner -->
+      <div id="statusBanner" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div id="statusTag" class="text-xs font-semibold tracking-wide uppercase"></div>
+          <h1 id="statusTitle" class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]"></h1>
+          <p id="statusDesc" class="text-sm text-[var(--muted-foreground)] leading-relaxed"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btnCopyPlan" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] hover:opacity-85 transition cursor-pointer">
+            複製規劃摘要
+          </button>
+          <button id="btnEditQuiz" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+            重新調整問卷
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Core KPI Cards -->
+      <div id="reportKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <!-- DEDICATED INVESTMENT ADVICE PANEL (CONCRETE MONTHLY DCA & ETF SPLIT) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--card-border)]">
+          <div>
+            <div class="text-xs font-semibold text-[var(--primary)] tracking-wide">個人化定期定額投資建議</div>
+            <h2 class="text-lg font-bold text-[var(--foreground)] mt-0.5">每個月該定期定額多少？要買哪幾檔大盤 ETF？</h2>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs shrink-0">
+            <button id="btnBrokerTW" type="button" class="broker-btn px-3 py-1.5 rounded-lg font-medium border cursor-pointer">台股券商版 (台幣)</button>
+            <button id="btnBrokerUS" type="button" class="broker-btn px-3 py-1.5 rounded-lg font-medium border cursor-pointer">複委託／美股版</button>
+          </div>
+        </div>
+
+        <!-- 3 Recommended Monthly DCA Tiers -->
+        <div id="dcaAdviceCards" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+
+        <!-- Per-ETF Monthly Allocation Split + Strategy Comparison -->
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-4 pt-1">
+          <!-- Specific ETF Monthly Dollar Breakdown (3 cols) -->
+          <div class="lg:col-span-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-[var(--foreground)]">建議每月定期定額分配清單</h3>
+                <p id="etfSplitSub" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+              </div>
+              <button id="btnApplyAdvice" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+                套用建議金額至模擬圖
+              </button>
+            </div>
+            <div id="etfSplitRows" class="space-y-2.5"></div>
+            <div id="etfBonusTip" class="text-xs text-[var(--muted-foreground)] bg-[var(--secondary)] rounded-lg p-3 leading-relaxed"></div>
+          </div>
+
+          <!-- Cross-Strategy Required DCA Comparison (2 cols) -->
+          <div class="lg:col-span-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] p-4 space-y-3">
+            <div>
+              <h3 class="text-sm font-bold text-[var(--foreground)]">不同 ETF 策略所需月投對比</h3>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">同樣準時在目標年齡退休，選不同配置每月要扣多少？</p>
+            </div>
+            <div id="stratCompareList" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Grid: Trajectory Chart + Interactive Sandbox -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Lifecycle Chart (2 cols) -->
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-[var(--foreground)]">全生命週期資產模擬曲線</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">涵蓋累積複利、階段育兒支出、提領期通膨成長與 65 歲勞保銜接</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <label class="flex items-center gap-1.5 cursor-pointer select-none text-[var(--muted-foreground)]">
+                <input id="chkRealValue" type="checkbox" checked class="cursor-pointer" />
+                顯示今日購買力（扣除通膨）
+              </label>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center gap-4 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded inline-block" style="background:var(--chart-1)"></span>預計資產（名目）</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded inline-block" style="background:var(--chart-2)"></span>實質購買力（今日幣值）</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 border-t-2 border-dashed inline-block" style="border-color:var(--warning)"></span>財富自由目標門檻</span>
+          </div>
+
+          <div class="w-full relative" style="height: 300px;">
+            <canvas id="lifeCanvas" class="w-full h-full block"></canvas>
+          </div>
+          <div id="chartFootnote" class="text-xs text-[var(--muted-foreground)] leading-relaxed border-t border-[var(--card-border)] pt-3"></div>
+        </div>
+
+        <!-- Live What-If Sandbox (1 col) -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-[var(--foreground)]">即時壓力測試沙盒</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">拖曳滑桿即時看對退休年齡與資產的影響</p>
+          </div>
+
+          <div class="space-y-4 text-xs">
+            <div class="space-y-1.5">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">每月定期定額大盤 ETF</span>
+                <strong id="sbMonthlyVal" class="font-mono tabular-nums text-[var(--foreground)]"></strong>
+              </div>
+              <input id="sbMonthly" type="range" min="3000" max="200000" step="1000" class="w-full cursor-pointer" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">目標退休年齡</span>
+                <strong id="sbRetireAgeVal" class="font-mono tabular-nums text-[var(--foreground)]"></strong>
+              </div>
+              <input id="sbRetireAge" type="range" min="35" max="75" step="1" class="w-full cursor-pointer" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">預估 ETF 名目年化報酬</span>
+                <strong id="sbReturnVal" class="font-mono tabular-nums text-[var(--foreground)]"></strong>
+              </div>
+              <input id="sbReturn" type="range" min="4.5" max="11.0" step="0.5" class="w-full cursor-pointer" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">退休月生活費微調（今日幣值）</span>
+                <strong id="sbExpenseVal" class="font-mono tabular-nums text-[var(--foreground)]"></strong>
+              </div>
+              <input id="sbExpense" type="range" min="20000" max="250000" step="2000" class="w-full cursor-pointer" />
+            </div>
+
+            <!-- Sequence of Returns Crash Toggle -->
+            <div class="pt-2 border-t border-[var(--card-border)]">
+              <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                <input id="sbCrashTest" type="checkbox" class="mt-0.5 cursor-pointer" />
+                <span>
+                  <strong class="text-[var(--foreground)] block">模擬退休首年遇到股災 -30%</strong>
+                  <span class="text-[var(--muted-foreground)]">測試「報酬順序風險」下資產是否仍能撐到終老</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <button id="btnResetSandbox" class="w-full py-2 rounded-xl text-xs font-medium border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
+            還原為問卷原始設定
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Grid: Expense Breakdown + Actionable ETF Plan -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Expense Breakdown -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-[var(--foreground)]">退休生活費結構拆解</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">以今日購買力計算，含家庭人數與生活選擇加權</p>
+            </div>
+            <div id="breakdownTotal" class="text-right font-mono tabular-nums"></div>
+          </div>
+          <div id="expenseBars" class="space-y-3"></div>
+          <div id="familyNoteBox" class="text-xs text-[var(--muted-foreground)] bg-[var(--secondary)] rounded-xl p-3.5 leading-relaxed"></div>
+        </div>
+
+        <!-- ETF Action Plan & Gap Solutions -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-[var(--foreground)]">你的大盤 ETF 行動路線圖</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">依年齡、退休年限與風險偏好量身產出的執行建議</p>
+          </div>
+          <div id="actionPlanList" class="space-y-3"></div>
+          <div id="gapSolutions" class="hidden border-t border-[var(--card-border)] pt-3.5 space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Year-by-Year Milestone Table -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-[var(--foreground)]">關鍵年齡里程碑試算表（每 5 年檢核點）</h2>
+          <span class="text-xs text-[var(--muted-foreground)]">所有金額單位為新台幣（萬元）</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse min-w-[600px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-medium">年齡</th>
+                <th class="py-2 px-2 font-medium">階段</th>
+                <th class="py-2 px-2 text-right font-medium">年度投入／提領</th>
+                <th class="py-2 px-2 text-right font-medium">年底資產（名目）</th>
+                <th class="py-2 px-2 text-right font-medium">折合今日購買力</th>
+                <th class="py-2 pl-2 text-right font-medium">當時月花費（含通膨）</th>
+              </tr>
+            </thead>
+            <tbody id="milestoneBody" class="divide-y divide-[var(--card-border)] font-mono tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-5xl mx-auto px-4 sm:px-6 pb-8 pt-2 text-xs text-[var(--muted-foreground)] border-t border-[var(--border)] flex flex-wrap justify-between gap-2">
+    <span>計算模型：月複利累積＋年通膨調整提領＋65 歲法定退休金分段銜接＋退休前 5 年資產配置自然降溫</span>
+    <span>本工具為財務試算與教育模擬用途，市場報酬具波動性，請依個人風險承受度定期檢視</span>
+  </footer>
+
+<script>
+// ==================== OPTIONS & CONFIGURATION ====================
+const STEPS = [
+  { id: 1, title: "年齡與時間", short: "年齡" },
+  { id: 2, title: "家庭與育兒", short: "家庭" },
+  { id: 3, title: "退休生活費", short: "生活" },
+  { id: 4, title: "現況與退休金", short: "現況" },
+  { id: 5, title: "大盤 ETF 策略", short: "投資" }
+];
+
+const OPTIONS = {
+  lifeSpan: [
+    { id: 85, label: "85 歲", desc: "接近台灣平均餘命（較精簡）" },
+    { id: 90, label: "90 歲（建議）", desc: "多預留 5 年長壽安全緩衝" },
+    { id: 95, label: "95 歲（長壽）", desc: "避免高齡資產提前耗盡" }
+  ],
+  marital: [
+    { id: "single", label: "單身自由派", desc: "規劃 1 人獨立退休金，生活彈性最高", adultMult: 1.0, housingMult: 1.0, pensionMult: 1.0 },
+    { id: "couple_joint", label: "伴侶／已婚共同規劃", desc: "2 人共同生活（房租固定費分攤，日常與醫療約 1.75 倍）", adultMult: 1.75, housingMult: 1.15, pensionMult: 1.85 },
+    { id: "couple_split", label: "已婚但各自規劃退休金", desc: "僅算自己需負責的 1 人生活費與一半居住分攤", adultMult: 1.0, housingMult: 0.65, pensionMult: 1.0 }
+  ],
+  kids: [
+    { id: "none", label: "沒有／不計畫生小孩", desc: "無額外育兒與教育基金支出", totalCost: 0, years: 0 },
+    { id: "one_std", label: "計畫／已有 1 位小孩", desc: "公立與一般才藝為主，20 年總育兒約 350 萬", totalCost: 3500000, years: 20 },
+    { id: "two_std", label: "計畫／已有 2 位小孩", desc: "一般養育與大學學費，20 年總育兒約 650 萬", totalCost: 6500000, years: 20 },
+    { id: "premium", label: "1～2 位＋私校／雙語／留學", desc: "高教育資源配置，20 年總預算約 1,000 萬", totalCost: 10000000, years: 20 },
+    { id: "grown", label: "孩子已長大獨立", desc: "已完成階段性養育責任，無需再計入教育費", totalCost: 0, years: 0 }
+  ],
+  parents: [
+    { id: "none", label: "無需額外負擔", desc: "長輩財務獨立（NT$0／月）", monthly: 0 },
+    { id: "light", label: "輕度孝親津貼", desc: "固定給予生活補貼（NT$10,000／月）", monthly: 10000 },
+    { id: "heavy", label: "中度照護預備", desc: "含長照與醫療支援（NT$25,000／月）", monthly: 25000 }
+  ],
+  housing: [
+    { id: "owned", label: "屆時已有無貸款自住房", desc: "僅計管理費、稅金、水電與修繕（約 NT$7,000／月）", base: 7000 },
+    { id: "rent_suburb", label: "退休後租屋（中南部／蛋白區）", desc: "舒適 1～2 房租金與雜費（約 NT$18,000／月）", base: 18000 },
+    { id: "rent_city", label: "退休後租屋（雙北都會區）", desc: "交通醫療便利之電梯住宅（約 NT$32,000／月）", base: 32000 },
+    { id: "retirement_home", label: "高齡友善養生村／海外旅居", desc: "含照護設施或跨國居住彈性（約 NT$48,000／月）", base: 48000 }
+  ],
+  lifestyle: [
+    { id: "simple", label: "簡約自煮養生派", desc: "在家開伙為主、極簡物欲（NT$15,000／人／月）", base: 15000 },
+    { id: "comfort", label: "舒適小資平衡派", desc: "日常外食、偶爾聚餐咖啡與興趣（NT$24,000／人／月）", base: 24000 },
+    { id: "affluent", label: "精緻享樂生活派", desc: "質感餐廳、換車與嗜好不手軟（NT$38,000／人／月）", base: 38000 }
+  ],
+  travel: [
+    { id: "domestic", label: "國內輕旅行為主", desc: "年預算約 3.6 萬（NT$3,000／月）", base: 3000 },
+    { id: "asia", label: "每年 1～2 次亞洲出國", desc: "日韓東南亞自由行，年預算 12 萬（NT$10,000／月）", base: 10000 },
+    { id: "global", label: "每年長程歐美／深度旅遊", desc: "商務艙或長途慢旅，年預算 30 萬（NT$25,000／月）", base: 25000 }
+  ],
+  medical: [
+    { id: "basic", label: "健保＋基礎實支實付", desc: "基本醫療保費與保健品（NT$5,000／人／月）", base: 5000 },
+    { id: "solid", label: "完善醫療＋長照預備金", desc: "含自費醫材與中階長照緩衝（NT$11,000／人／月）", base: 11000 },
+    { id: "vip", label: "高規格健檢＋專人照護", desc: "頂級醫療品質與外籍／本籍看護（NT$20,000／人／月）", base: 20000 }
+  ],
+  pension: [
+    { id: "none", label: "完全不靠政府（最保守）", desc: "不計勞保勞退，100% 靠大盤 ETF 自給自足", monthly65: 0 },
+    { id: "discounted", label: "溫和打折估計（推薦）", desc: "65 歲起計入勞保＋勞退打七折（單人約 NT$20,000／月）", monthly65: 20000 },
+    { id: "full", label: "完整法定年金預估", desc: "65 歲起計入完整勞保＋勞退月領（單人約 NT$30,000／月）", monthly65: 30000 }
+  ],
+  etfStrategy: [
+    {
+      id: "balanced_80_20",
+      label: "穩健股債配置（80% 全球大盤＋20% 公債）",
+      desc: "如 VT/006208 搭配中期美債 IEF/BND，波動較溫和、適合保守派",
+      tickers: "80% VT / 006208 + 20% BND / 中期美債",
+      nomReturn: 6.8,
+      retireReturn: 5.5,
+      mddNote: "歷史最大回撤約 -35% ～ -44%",
+      splits: {
+        tw: [
+          { code: "006208", name: "富邦台50（台灣大盤）", pct: 40, role: "台股核心成長", color: "var(--chart-1)" },
+          { code: "00646", name: "元大S&P500（美國大盤）", pct: 40, role: "美股全球龍頭", color: "var(--chart-2)" },
+          { code: "00697B", name: "元大美債7-10（中期美債）", pct: 20, role: "避險緩衝降波動", color: "var(--chart-3)" }
+        ],
+        us: [
+          { code: "VT", name: "Vanguard 全世界股票 ETF", pct: 80, role: "全球萬家企業分散", color: "var(--chart-1)" },
+          { code: "BND", name: "Vanguard 美國總體債券 ETF", pct: 20, role: "防禦降波動配置", color: "var(--chart-3)" }
+        ]
+      }
+    },
+    {
+      id: "core_100",
+      label: "經典純指數派（100% 市值型大盤 ETF）",
+      desc: "如 0050 / 006208 搭配 VOO / VT，長期複利最單純可靠（多數人首選）",
+      tickers: "50% 006208 (台股50) + 50% VOO / VT (全球/美股)",
+      nomReturn: 8.0,
+      retireReturn: 6.0,
+      mddNote: "歷史最大回撤約 -35% ～ -55%",
+      splits: {
+        tw: [
+          { code: "006208", name: "富邦台50（或 0050）", pct: 50, role: "台灣市值前50大核心", color: "var(--chart-1)" },
+          { code: "00646", name: "元大S&P500（或 00924）", pct: 50, role: "美國大盤跨國分散", color: "var(--chart-2)" }
+        ],
+        us: [
+          { code: "VOO", name: "Vanguard S&P 500 ETF", pct: 60, role: "美股 500 強核心引擎", color: "var(--chart-1)" },
+          { code: "VXUS", name: "Vanguard 非美全球股票（或直接100% VT）", pct: 40, role: "歐亞與新興市場分散", color: "var(--chart-2)" }
+        ]
+      }
+    },
+    {
+      id: "growth_us_tw",
+      label: "積極成長大盤（美股 S&P500＋科技＋台股 50）",
+      desc: "提高美股與科技權重，追求較高長期成長，承受較大震盪",
+      tickers: "40% VOO + 30% QQQM + 30% 006208",
+      nomReturn: 9.0,
+      retireReturn: 6.2,
+      mddNote: "歷史最大回撤約 -45% ～ -60%",
+      splits: {
+        tw: [
+          { code: "00646", name: "元大S&P500（美股大盤）", pct: 40, role: "美股穩健成長基底", color: "var(--chart-1)" },
+          { code: "00662", name: "富邦NASDAQ（美國科技100）", pct: 30, role: "科技創新加速器", color: "var(--chart-2)" },
+          { code: "006208", name: "富邦台50（台灣半導體龍頭）", pct: 30, role: "本土 AI 供應鏈成長", color: "var(--chart-4)" }
+        ],
+        us: [
+          { code: "VOO", name: "Vanguard S&P 500 ETF", pct: 50, role: "美股大盤核心", color: "var(--chart-1)" },
+          { code: "QQQM", name: "Invesco 那斯達克 100 ETF", pct: 30, role: "科技大型成長股", color: "var(--chart-2)" },
+          { code: "006208", name: "富邦台50（台股帳戶搭配）", pct: 20, role: "台幣資產與台積電曝險", color: "var(--chart-4)" }
+        ]
+      }
+    },
+    {
+      id: "smart_lev_13x",
+      label: "進階適度槓桿再平衡（70% 原型＋30% 正2）",
+      desc: "等效 1.3x 曝險、零現金拖累，每季再平衡；退休前 5 年自動降回原型",
+      tickers: "70% 006208 / VOO + 30% 00631L / SSO（季再平衡）",
+      nomReturn: 9.8,
+      retireReturn: 6.0,
+      mddNote: "歷史最大回撤約 -40% ～ -66%，需極佳紀律",
+      splits: {
+        tw: [
+          { code: "006208", name: "富邦台50（或 0050）", pct: 70, role: "零耗損原型核心部位", color: "var(--chart-1)" },
+          { code: "00631L", name: "元大台灣50正2（2x 槓桿）", pct: 30, role: "拉升至 1.3x（每季再平衡）", color: "var(--chart-5)" }
+        ],
+        us: [
+          { code: "VOO", name: "Vanguard S&P 500 ETF", pct: 70, role: "低費率原型核心", color: "var(--chart-1)" },
+          { code: "SSO", name: "ProShares 2x S&P 500 ETF", pct: 30, role: "拉升至 1.3x（每季再平衡）", color: "var(--chart-5)" }
+        ]
+      }
+    }
+  ],
+  swr: [
+    { id: 0.04, label: "4.0% 經典法則", desc: "退休目標 ＝ 年花費 × 25 倍（適合 55～65 歲退休）" },
+    { id: 0.035, label: "3.5% 安心提早退休", desc: "退休目標 ＝ 年花費 × 28.6 倍（適合 45～55 歲 FIRE）" },
+    { id: 0.03, label: "3.0% 永續傳承型", desc: "退休目標 ＝ 年花費 × 33.3 倍（極高容錯、幾乎不耗本金）" }
+  ],
+  inflation: [
+    { id: 0.02, label: "2.0%（溫和）" },
+    { id: 0.022, label: "2.2%（台灣長期均值）" },
+    { id: 0.025, label: "2.5%（偏保守）" },
+    { id: 0.03, label: "3.0%（高通膨壓力）" }
+  ]
+};
+
+// ==================== APPLICATION STATE ====================
+const defaultAnswers = {
+  currentAge: 30,
+  retireAge: 55,
+  lifeSpan: 90,
+  marital: "couple_joint",
+  kids: "one_std",
+  parents: "light",
+  housing: "owned",
+  lifestyle: "comfort",
+  travel: "asia",
+  medical: "solid",
+  currentSavings: 1200000,
+  monthlyInvest: 45000,
+  pension: "discounted",
+  etfStrategy: "core_100",
+  swr: 0.035,
+  inflation: 0.022
+};
+
+let app = {
+  view: "wizard", // "wizard" | "report"
+  step: 1,
+  ans: { ...defaultAnswers },
+  sandbox: null, // overrides when user drags sliders in report
+  showReal: true,
+  crashTest: false,
+  brokerMode: "tw" // "tw" | "us"
+};
+
+// ==================== FINANCIAL CALCULATION ENGINE ====================
+function getOpt(group, id) {
+  return OPTIONS[group].find(o => o.id === id) || OPTIONS[group][0];
+}
+
+function calcExpenseBreakdown(ans) {
+  const mar = getOpt("marital", ans.marital);
+  const hou = getOpt("housing", ans.housing);
+  const lif = getOpt("lifestyle", ans.lifestyle);
+  const trv = getOpt("travel", ans.travel);
+  const med = getOpt("medical", ans.medical);
+  const par = getOpt("parents", ans.parents);
+  const kid = getOpt("kids", ans.kids);
+
+  const housingAmt = Math.round(hou.base * mar.housingMult);
+  const lifestyleAmt = Math.round(lif.base * mar.adultMult);
+  const travelAmt = Math.round(trv.base * (mar.adultMult > 1 ? 1.7 : 1.0));
+  const medicalAmt = Math.round(med.base * mar.adultMult);
+  const parentsAmt = par.monthly;
+
+  const totalMonthlyToday = housingAmt + lifestyleAmt + travelAmt + medicalAmt + parentsAmt;
+  const kidsMonthlyToday = kid.years > 0 ? Math.round(kid.totalCost / (kid.years * 12)) : 0;
+
+  return {
+    items: [
+      { key: "housing", label: "居住與維護", amount: housingAmt, color: "var(--chart-1)" },
+      { key: "lifestyle", label: "飲食與日常品味", amount: lifestyleAmt, color: "var(--chart-2)" },
+      { key: "travel", label: "旅遊與休閒娛樂", amount: travelAmt, color: "var(--chart-3)" },
+      { key: "medical", label: "醫療保險與長照", amount: medicalAmt, color: "var(--chart-4)" },
+      { key: "parents", label: "孝親與長輩照護", amount: parentsAmt, color: "var(--chart-5)" }
+    ].filter(x => x.amount > 0),
+    totalMonthlyToday,
+    kidsTotalToday: kid.totalCost,
+    kidsYears: kid.years,
+    kidsMonthlyToday,
+    pensionMonthly65Today: Math.round(getOpt("pension", ans.pension).monthly65 * mar.pensionMult)
+  };
+}
+
+function simulateLifecycle(params) {
+  const {
+    currentAge, retireAge, lifeSpan,
+    currentSavings, monthlyInvest,
+    monthlyExpenseToday, kidsTotalToday, kidsYears,
+    pensionMonthly65Today, nomReturnPct, retireReturnPct,
+    inflation, swr, crashTest
+  } = params;
+
+  const yearsToRetire = Math.max(1, retireAge - currentAge);
+  const rAcc = nomReturnPct / 100;
+  const rRet = retireReturnPct / 100;
+  const rAccMonthly = Math.pow(1 + rAcc, 1 / 12) - 1;
+
+  // Target FIRE nest egg at any age `a` (nominal dollars at that age)
+  function calcFireTargetAtAge(a) {
+    const t = a - currentAge;
+    const infl = Math.pow(1 + inflation, t);
+    const annExpAtA = monthlyExpenseToday * 12 * infl;
+    // Pension kicks in at age 65 (also assumed to keep pace with inflation conservatively at 80% or 100% — use 100% real value for clarity)
+    const annPenAtA = pensionMonthly65Today * 12 * infl;
+
+    if (a >= 65) {
+      const netAnn = Math.max(0, annExpAtA - annPenAtA);
+      return netAnn / swr;
+    } else {
+      // Early retirement bridge: before 65 you have no pension; from 65 onward net expense drops by pension
+      const netAnnAfter65 = Math.max(0, annExpAtA - annPenAtA);
+      const basePerpetual = netAnnAfter65 / swr;
+      // Bridge PV needed to cover the pension gap between age `a` and 65 (growing with inflation, discounted at rRet)
+      const bridgeYears = 65 - a;
+      let bridgePV = 0;
+      for (let k = 0; k < bridgeYears; k++) {
+        // Real discount factor from year k to 0
+        bridgePV += annPenAtA * Math.pow((1 + inflation) / (1 + rRet), k + 0.5);
+      }
+      return basePerpetual + bridgePV;
+    }
+  }
+
+  // Child-rearing annual cashflow impact (spread over kidsYears starting now, inflation adjusted)
+  // Note: We assume user's `monthlyInvest` is their planned ETF savings, while kids cost reduces effective investable amount if kids > 0?
+  // Wait: Users might already factor kids into their budget OR want to see the separate kid reserve!
+  // Better & more transparent: We model kids cost as a dedicated goal funded alongside retirement (subtracted from portfolio during kid years, or shown clearly),
+  // Wait — if someone has 0 savings and 15k/mo savings, subtracting 14.5k/mo for kids would make savings 0 and confuse them.
+  // Instead, let's treat kid-rearing as a REAL cash-flow expense that either draws 50% from investable surplus or shows as a separate lump-sum reserve?
+  // NO, even cleaner and 100% honest: During years 1..kidsYears, parents spend `kidsAnnualCost`. Since `monthlyInvest` is "目前每月可投入大盤 ETF 的金額",
+  // let's distinguish clearly: if user hasn't had kids yet or is raising kids, we include an explicit "育兒基金專戶目標" (kidsTotalToday) added to total lifetime capital needed,
+  // OR deduct 35% from growth? Wait: adding `kidsReservePV` or deducting from cashflow?
+  // Let's think! If a 30-year-old says "I plan to have 1 kid (350萬 over 20 yrs)" and "I can currently invest 25,000/mo", when the kid arrives, their surplus WILL drop by ~14,500/mo (or they must fund that 350萬 out of their wealth)!
+  // Let's check: if we deduct `kidsAnnualToday * infl` from annual net wealth accumulation (clamped so you don't go into debt, i.e., if net contribution < 0 it draws from savings), let's see what happens for defaultAnswers:
+  // Default: age 30->55, couple_joint, 1 kid (350萬/20yr = 14,583/mo), monthlyInvest = 25,000 -> wait, if couple invests 25,000 total, 25,000 - 14,583 = 10,417/mo left!
+  // Let's make sure the user SEES this transparently: in Step 4 we ask "扣除日常開銷後，目前每月可投入大盤 ETF 的金額", and if they selected kids, we add a clear checkbox/note "是否尚未扣除未來育兒費（系統自動於前 20 年計入育兒支出）" — default ON when kids > 0! That way there's ZERO ambiguity!
+
+  const rows = [];
+  let bal = currentSavings;
+  let fireAge = null;
+  let depletedAge = null;
+  let retireBalNominal = 0;
+  let retireTargetNominal = calcFireTargetAtAge(retireAge);
+
+  for (let age = currentAge; age <= lifeSpan; age++) {
+    const t = age - currentAge;
+    const infl = Math.pow(1 + inflation, t);
+    const isRetired = age >= retireAge;
+    const monthlyExpNow = monthlyExpenseToday * infl;
+    const targetNow = calcFireTargetAtAge(age);
+
+    // Check FIRE crossover before withdrawals (only if >= currentAge)
+    if (fireAge === null && bal >= targetNow) {
+      fireAge = age;
+    }
+    if (age === retireAge) {
+      retireBalNominal = bal;
+    }
+
+    let netFlow = 0;
+    let kidOutflow = 0;
+    let pensionIn = 0;
+    let expenseOut = 0;
+
+    if (!isRetired) {
+      // Accumulation year: monthly compounding
+      // Glide path: last 5 years before retirement gradually blend return from rAcc to rRet
+      const yrsLeft = retireAge - age;
+      let yrReturn = rAcc;
+      if (yrsLeft <= 5 && rAcc > rRet) {
+        const w = yrsLeft / 5;
+        yrReturn = rRet + (rAcc - rRet) * w;
+      }
+      const rm = Math.pow(1 + yrReturn, 1 / 12) - 1;
+      // Kid cost spread over first `kidsYears`
+      const kidMo = (kidsYears > 0 && t < kidsYears) ? (kidsTotalToday / (kidsYears * 12)) * infl : 0;
+      const netMo = monthlyInvest - kidMo;
+      for (let m = 0; m < 12; m++) {
+        bal = bal * (1 + rm) + netMo;
+        if (bal < 0) bal = 0;
+      }
+      netFlow = netMo * 12;
+      kidOutflow = kidMo * 12;
+    } else {
+      // Retirement withdrawal year
+      expenseOut = monthlyExpNow * 12;
+      pensionIn = (age >= 65) ? pensionMonthly65Today * 12 * infl : 0;
+      const kidYr = (kidsYears > 0 && t < kidsYears) ? (kidsTotalToday / kidsYears) * infl : 0;
+      const withdrawal = Math.max(0, expenseOut + kidYr - pensionIn);
+      netFlow = -withdrawal;
+
+      // Apply crash stress test in first year of retirement if enabled
+      let yrRet = (crashTest && age === retireAge) ? -0.30 : rRet;
+      // Withdraw half at start, compound, withdraw half (mid-year convention)
+      bal = (bal - withdrawal * 0.5) * (1 + yrRet) - withdrawal * 0.5;
+      if (bal <= 0) {
+        bal = 0;
+        if (depletedAge === null) depletedAge = age;
+      }
+    }
+
+    rows.push({
+      age,
+      t,
+      isRetired,
+      balNominal: Math.round(bal),
+      balReal: Math.round(bal / infl),
+      targetNominal: Math.round(targetNow),
+      targetReal: Math.round(targetNow / infl),
+      monthlyExpNow: Math.round(monthlyExpNow),
+      netFlow: Math.round(netFlow),
+      kidOutflow: Math.round(kidOutflow),
+      pensionIn: Math.round(pensionIn)
+    });
+  }
+
+  // If fireAge wasn't reached by retireAge, compute theoretical fireAge if user keeps working past retireAge (up to 80)
+  let projectedFireAge = fireAge;
+  if (projectedFireAge === null) {
+    let b2 = currentSavings;
+    for (let a = currentAge; a <= 80; a++) {
+      const t = a - currentAge;
+      const infl = Math.pow(1 + inflation, t);
+      if (b2 >= calcFireTargetAtAge(a)) {
+        projectedFireAge = a;
+        break;
+      }
+      const kidMo = (kidsYears > 0 && t < kidsYears) ? (kidsTotalToday / (kidsYears * 12)) * infl : 0;
+      const netMo = monthlyInvest - kidMo;
+      for (let m = 0; m < 12; m++) {
+        b2 = Math.max(0, b2 * (1 + rAccMonthly) + netMo);
+      }
+    }
+  }
+
+  const endRow = rows[rows.length - 1];
+  const retireRow = rows.find(r => r.age === retireAge) || rows[0];
+  const inflAtRetire = Math.pow(1 + inflation, yearsToRetire);
+  const coveragePct = retireTargetNominal > 0 ? (retireBalNominal / retireTargetNominal) * 100 : 100;
+
+  // Compute exact extra monthly savings needed if gap exists (binary search)
+  let extraMonthlyNeeded = 0;
+  if (retireBalNominal < retireTargetNominal || depletedAge !== null) {
+    let lo = 0, hi = 300000;
+    for (let iter = 0; iter < 30; iter++) {
+      const mid = (lo + hi) / 2;
+      // Quick test reaching retireTargetNominal at retireAge
+      let b = currentSavings;
+      for (let a = currentAge; a < retireAge; a++) {
+        const t = a - currentAge;
+        const infl = Math.pow(1 + inflation, t);
+        const yrsLeft = retireAge - a;
+        const yrReturn = (yrsLeft <= 5 && rAcc > rRet) ? rRet + (rAcc - rRet) * (yrsLeft / 5) : rAcc;
+        const rm = Math.pow(1 + yrReturn, 1 / 12) - 1;
+        const kidMo = (kidsYears > 0 && t < kidsYears) ? (kidsTotalToday / (kidsYears * 12)) * infl : 0;
+        const netMo = monthlyInvest + mid - kidMo;
+        for (let m = 0; m < 12; m++) b = Math.max(0, b * (1 + rm) + netMo);
+      }
+      if (b >= retireTargetNominal) hi = mid; else lo = mid;
+    }
+    extraMonthlyNeeded = Math.ceil(hi / 500) * 500;
+  }
+
+  return {
+    rows,
+    retireBalNominal: Math.round(retireBalNominal),
+    retireBalReal: Math.round(retireBalNominal / inflAtRetire),
+    retireTargetNominal: Math.round(retireTargetNominal),
+    retireTargetReal: Math.round(retireTargetNominal / inflAtRetire),
+    monthlyExpAtRetire: Math.round(monthlyExpenseToday * inflAtRetire),
+    coveragePct,
+    projectedFireAge,
+    depletedAge,
+    endBalNominal: endRow.balNominal,
+    endBalReal: endRow.balReal,
+    extraMonthlyNeeded
+  };
+}
+
+// Inverse solver: exact starting monthly DCA required to meet FIRE target AND survive to lifeSpan
+function solveRequiredMonthly(params, targetRetireAge, annualStepUpRate = 0) {
+  const {
+    currentAge, lifeSpan, currentSavings,
+    monthlyExpenseToday, kidsTotalToday, kidsYears,
+    pensionMonthly65Today, nomReturnPct, retireReturnPct,
+    inflation, swr, crashTest
+  } = params;
+
+  const rAcc = nomReturnPct / 100;
+  const rRet = retireReturnPct / 100;
+  const retAge = Math.max(currentAge + 1, targetRetireAge);
+
+  function targetAt(a) {
+    const t = a - currentAge;
+    const infl = Math.pow(1 + inflation, t);
+    const annExp = monthlyExpenseToday * 12 * infl;
+    const annPen = pensionMonthly65Today * 12 * infl;
+    if (a >= 65) return Math.max(0, annExp - annPen) / swr;
+    const basePerp = Math.max(0, annExp - annPen) / swr;
+    let bridge = 0;
+    for (let k = 0; k < 65 - a; k++) {
+      bridge += annPen * Math.pow((1 + inflation) / (1 + rRet), k + 0.5);
+    }
+    return basePerp + bridge;
+  }
+
+  const reqAtRet = targetAt(retAge);
+
+  function succeeds(startMonthly) {
+    let bal = currentSavings;
+    for (let age = currentAge; age <= lifeSpan; age++) {
+      const t = age - currentAge;
+      const infl = Math.pow(1 + inflation, t);
+      if (age < retAge) {
+        const yrsLeft = retAge - age;
+        const yrReturn = (yrsLeft <= 5 && rAcc > rRet) ? rRet + (rAcc - rRet) * (yrsLeft / 5) : rAcc;
+        const rm = Math.pow(1 + yrReturn, 1 / 12) - 1;
+        const moGross = startMonthly * Math.pow(1 + annualStepUpRate, t);
+        const kidMo = (kidsYears > 0 && t < kidsYears) ? (kidsTotalToday / (kidsYears * 12)) * infl : 0;
+        const netMo = moGross - kidMo;
+        for (let m = 0; m < 12; m++) {
+          bal = Math.max(0, bal * (1 + rm) + netMo);
+        }
+      } else {
+        if (age === retAge && bal < reqAtRet) return false;
+        const expOut = monthlyExpenseToday * 12 * infl;
+        const penIn = (age >= 65) ? pensionMonthly65Today * 12 * infl : 0;
+        const kidYr = (kidsYears > 0 && t < kidsYears) ? (kidsTotalToday / kidsYears) * infl : 0;
+        const wd = Math.max(0, expOut + kidYr - penIn);
+        const yrRet = (crashTest && age === retAge) ? -0.30 : rRet;
+        bal = (bal - wd * 0.5) * (1 + yrRet) - wd * 0.5;
+        if (bal <= 0) return false;
+      }
+    }
+    return true;
+  }
+
+  if (succeeds(0)) return 0;
+  let lo = 0, hi = 600000;
+  while (!succeeds(hi) && hi < 5000000) hi *= 2;
+  for (let i = 0; i < 32; i++) {
+    const mid = (lo + hi) / 2;
+    if (succeeds(mid)) hi = mid; else lo = mid;
+  }
+  return Math.ceil(hi / 500) * 500;
+}
+
+// ==================== FORMATTING HELPERS ====================
+function fmtWan(n) {
+  const wan = n / 10000;
+  if (Math.abs(wan) >= 10000) return (wan / 10000).toFixed(2) + " 億";
+  if (Math.abs(wan) >= 100) return Math.round(wan).toLocaleString("en-US") + " 萬";
+  return wan.toFixed(1) + " 萬";
+}
+function fmtNT(n) {
+  return "NT$" + Math.round(n).toLocaleString("en-US");
+}
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
+}
+
+// ==================== RENDER WIZARD ====================
+function renderOptionGrid(groupName, currentVal, colsClass = "grid-cols-1 sm:grid-cols-3") {
+  return `<div class="grid ${colsClass} gap-2.5">
+    ${OPTIONS[groupName].map(o => {
+      const active = o.id === currentVal;
+      return `<button type="button" data-group="${groupName}" data-val="${o.id}" class="opt-card text-left p-3.5 rounded-xl border cursor-pointer ${
+        active
+          ? "border-[var(--primary)] bg-[var(--secondary)]"
+          : "border-[var(--border)] bg-[var(--background)] hover:border-[var(--muted-foreground)]"
+      }">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-sm font-semibold text-[var(--foreground)]">${o.label}</span>
+          <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+            active ? "border-[var(--primary)] bg-[var(--primary)]" : "border-[var(--muted-foreground)]"
+          }">
+            ${active ? '<span class="w-1.5 h-1.5 rounded-full bg-[var(--primary-foreground)]"></span>' : ''}
+          </span>
+        </div>
+        ${o.desc ? `<p class="text-xs text-[var(--muted-foreground)] mt-1.5 leading-relaxed">${o.desc}</p>` : ""}
+      </button>`;
+    }).join("")}
+  </div>`;
+}
+
+function updateLiveRibbon() {
+  const rib = document.getElementById("liveRibbon");
+  if (app.step === 1) {
+    rib.classList.add("hidden");
+    return;
+  }
+  rib.classList.remove("hidden");
+  const brk = calcExpenseBreakdown(app.ans);
+  const yrs = Math.max(1, app.ans.retireAge - app.ans.currentAge);
+  const futMo = brk.totalMonthlyToday * Math.pow(1 + app.ans.inflation, yrs);
+  document.getElementById("ribTimeline").textContent = `${app.ans.currentAge} 歲 → ${app.ans.retireAge} 歲（累積 ${yrs} 年）`;
+  document.getElementById("ribMonthlyToday").textContent = fmtNT(brk.totalMonthlyToday) + " / 月";
+  document.getElementById("ribMonthlyFuture").textContent = fmtNT(futMo) + " / 月";
+  const kw = document.getElementById("ribKidsWrap");
+  if (brk.kidsTotalToday > 0) {
+    kw.classList.remove("hidden");
+    document.getElementById("ribKids").textContent = `${fmtWan(brk.kidsTotalToday)}（約 ${fmtNT(brk.kidsMonthlyToday)}/月×20年）`;
+  } else {
+    kw.classList.add("hidden");
+  }
+}
+
+function renderStepper() {
+  document.getElementById("stepCounter").textContent = `步驟 ${app.step} / ${STEPS.length}`;
+  document.getElementById("stepperBar").innerHTML = STEPS.map(s => {
+    const done = s.id < app.step;
+    const cur = s.id === app.step;
+    return `<button type="button" data-jump="${s.id}" class="text-left p-2 rounded-lg border transition cursor-pointer ${
+      cur ? "border-[var(--primary)] bg-[var(--secondary)] text-[var(--foreground)]"
+          : done ? "border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"
+                 : "border-[var(--card-border)] bg-transparent text-[var(--muted-foreground)]"
+    }">
+      <div class="flex items-center gap-1.5 text-xs font-semibold">
+        <span class="w-4 h-4 rounded-full text-xs flex items-center justify-center shrink-0 ${
+          cur ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+              : done ? "bg-[var(--success)] text-[var(--primary-foreground)]"
+                     : "bg-[var(--secondary)] text-[var(--muted-foreground)]"
+        }">${done ? "✓" : s.id}</span>
+        <span class="truncate hidden sm:inline">${s.title}</span>
+        <span class="truncate sm:hidden">${s.short}</span>
+      </div>
+    </button>`;
+  }).join("");
+
+  document.querySelectorAll("[data-jump]").forEach(btn => {
+    btn.onclick = () => { app.step = Number(btn.dataset.jump); renderWizard(); };
+  });
+}
+
+function renderWizard() {
+  renderStepper();
+  updateLiveRibbon();
+  const box = document.getElementById("stepContent");
+  const a = app.ans;
+
+  if (app.step === 1) {
+    const yrsAcc = Math.max(1, a.retireAge - a.currentAge);
+    const yrsRet = Math.max(1, a.lifeSpan - a.retireAge);
+    box.innerHTML = `
+      <div class="space-y-1">
+        <h2 class="text-lg font-bold text-[var(--foreground)]">第一步：設定你的年齡與退休時間軸</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">時間是複利最強的放大器，先確立我們有多少年可以讓大盤 ETF 滾雪球</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
+          <div class="flex justify-between items-baseline">
+            <label class="text-sm font-semibold text-[var(--foreground)]">你現在幾歲？</label>
+            <span id="lblCurAge" class="text-2xl font-bold font-mono tabular-nums text-[var(--primary)]">${a.currentAge} 歲</span>
+          </div>
+          <input id="inpCurAge" type="range" min="18" max="65" value="${a.currentAge}" class="w-full cursor-pointer" />
+          <div class="flex flex-wrap gap-1.5">
+            ${[25,30,35,40,45,50].map(v => `<button type="button" data-curage="${v}" class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer">${v}歲</button>`).join("")}
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
+          <div class="flex justify-between items-baseline">
+            <label class="text-sm font-semibold text-[var(--foreground)]">希望幾歲退休？</label>
+            <span id="lblRetAge" class="text-2xl font-bold font-mono tabular-nums text-[var(--success)]">${a.retireAge} 歲</span>
+          </div>
+          <input id="inpRetAge" type="range" min="${Math.min(74, a.currentAge + 2)}" max="75" value="${a.retireAge}" class="w-full cursor-pointer" />
+          <div class="flex flex-wrap gap-1.5">
+            ${[45,50,55,60,65].filter(v => v > a.currentAge).map(v => `<button type="button" data-retage="${v}" class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer">${v}歲</button>`).join("")}
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-[var(--secondary)] flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span>複利累積期：<strong class="font-mono text-sm text-[var(--foreground)]">${yrsAcc} 年</strong></span>
+        <span>預估退休生活期：<strong class="font-mono text-sm text-[var(--foreground)]">${yrsRet} 年</strong></span>
+        <span class="text-[var(--muted-foreground)]">${a.retireAge < 65 ? `註：比 65 歲提早 ${65 - a.retireAge} 年退休，系統將精算勞保空窗期` : "已達 65 歲法定年金請領門檻"}</span>
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-[var(--foreground)] block">預期規劃壽命（資產要撐到幾歲？）</label>
+        ${renderOptionGrid("lifeSpan", a.lifeSpan, "grid-cols-1 sm:grid-cols-3")}
+      </div>
+    `;
+
+    const bindAge = (cur, ret) => {
+      app.ans.currentAge = cur;
+      app.ans.retireAge = Math.max(cur + 2, ret);
+      if (app.ans.lifeSpan <= app.ans.retireAge + 5) app.ans.lifeSpan = Math.min(95, app.ans.retireAge + 15);
+      renderWizard();
+    };
+    document.getElementById("inpCurAge").oninput = e => bindAge(Number(e.target.value), app.ans.retireAge);
+    document.getElementById("inpRetAge").oninput = e => bindAge(app.ans.currentAge, Number(e.target.value));
+    document.querySelectorAll("[data-curage]").forEach(b => b.onclick = () => bindAge(Number(b.dataset.curage), app.ans.retireAge));
+    document.querySelectorAll("[data-retage]").forEach(b => b.onclick = () => bindAge(app.ans.currentAge, Number(b.dataset.retage)));
+  }
+
+  else if (app.step === 2) {
+    box.innerHTML = `
+      <div class="space-y-1">
+        <h2 class="text-lg font-bold text-[var(--foreground)]">第二步：家庭結構、婚姻與育兒規劃</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">家庭責任會直接改變退休花費倍率與工作期的可投資餘額，請選擇最符合你的未來藍圖</p>
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-[var(--foreground)] block">1. 婚姻與退休共同生活規劃</label>
+        ${renderOptionGrid("marital", a.marital, "grid-cols-1 sm:grid-cols-3")}
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-[var(--foreground)] block">2. 子女養育與教育規劃（階段性 20 年支出，不永久計入退休後）</label>
+        ${renderOptionGrid("kids", a.kids, "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3")}
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-[var(--foreground)] block">3. 父母孝親與長輩照護分攤</label>
+        ${renderOptionGrid("parents", a.parents, "grid-cols-1 sm:grid-cols-3")}
+      </div>
+    `;
+  }
+
+  else if (app.step === 3) {
+    box.innerHTML = `
+      <div class="space-y-1">
+        <h2 class="text-lg font-bold text-[var(--foreground)]">第三步：勾選你想要的退休生活品質</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">用具體的生活情境幫你精算「今日購買力」下的每月花費（系統已自動依家庭人數加權，並於試算時加入通膨）</p>
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-[var(--foreground)] block">1. 退休後的居住型態</label>
+        ${renderOptionGrid("housing", a.housing, "grid-cols-1 sm:grid-cols-2")}
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-[var(--foreground)] block">2. 日常飲食與生活品味</label>
+        ${renderOptionGrid("lifestyle", a.lifestyle, "grid-cols-1 sm:grid-cols-3")}
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-[var(--foreground)] block">3. 旅遊與休閒娛樂</label>
+        ${renderOptionGrid("travel", a.travel, "grid-cols-1 sm:grid-cols-3")}
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-[var(--foreground)] block">4. 醫療保險與長照安心緩衝</label>
+        ${renderOptionGrid("medical", a.medical, "grid-cols-1 sm:grid-cols-3")}
+      </div>
+    `;
+  }
+
+  else if (app.step === 4) {
+    const brk = calcExpenseBreakdown(a);
+    box.innerHTML = `
+      <div class="space-y-1">
+        <h2 class="text-lg font-bold text-[var(--foreground)]">第四步：盤點目前起跑點與退休金來源</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">輸入你現在已有的投資部位與每月定期定額能力，檢驗距離目標有多近</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
+          <div class="flex justify-between items-baseline">
+            <label class="text-sm font-semibold text-[var(--foreground)]">目前已累積投資資產（起跑本金）</label>
+            <span id="lblSav" class="text-xl font-bold font-mono tabular-nums text-[var(--primary)]">${fmtWan(a.currentSavings)}</span>
+          </div>
+          <input id="inpSav" type="range" min="0" max="20000000" step="100000" value="${a.currentSavings}" class="w-full cursor-pointer" />
+          <div class="flex flex-wrap gap-1.5">
+            ${[0, 300000, 1000000, 3000000, 5000000, 10000000].map(v => `<button type="button" data-sav="${v}" class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer">${v===0?"0元":fmtWan(v)}</button>`).join("")}
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
+          <div class="flex justify-between items-baseline">
+            <label class="text-sm font-semibold text-[var(--foreground)]">每月定期定額大盤 ETF 金額</label>
+            <span id="lblMoInv" class="text-xl font-bold font-mono tabular-nums text-[var(--success)]">${fmtNT(a.monthlyInvest)}</span>
+          </div>
+          <input id="inpMoInv" type="range" min="3000" max="200000" step="1000" value="${a.monthlyInvest}" class="w-full cursor-pointer" />
+          <div class="flex flex-wrap gap-1.5">
+            ${[10000, 20000, 30000, 50000, 80000].map(v => `<button type="button" data-moinv="${v}" class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer">${(v/10000)}萬</button>`).join("")}
+          </div>
+          ${brk.kidsMonthlyToday > 0 ? `<p class="text-xs text-[var(--warning)]">提醒：你選擇了育兒規劃（平均約 ${fmtNT(brk.kidsMonthlyToday)}/月×20年），系統試算時會自動從家庭現金流扣除這筆階段性育兒支出，請填入「扣除日常費、但尚未扣育兒費前」的家庭儲蓄力。</p>` : ""}
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-[var(--foreground)] block">是否計入法定退休金（勞保年金＋勞退，65 歲起領）</label>
+        ${renderOptionGrid("pension", a.pension, "grid-cols-1 sm:grid-cols-3")}
+      </div>
+    `;
+
+    document.getElementById("inpSav").oninput = e => {
+      app.ans.currentSavings = Number(e.target.value);
+      document.getElementById("lblSav").textContent = fmtWan(app.ans.currentSavings);
+    };
+    document.getElementById("inpMoInv").oninput = e => {
+      app.ans.monthlyInvest = Number(e.target.value);
+      document.getElementById("lblMoInv").textContent = fmtNT(app.ans.monthlyInvest);
+    };
+    document.querySelectorAll("[data-sav]").forEach(b => b.onclick = () => { app.ans.currentSavings = Number(b.dataset.sav); renderWizard(); });
+    document.querySelectorAll("[data-moinv]").forEach(b => b.onclick = () => { app.ans.monthlyInvest = Number(b.dataset.moinv); renderWizard(); });
+  }
+
+  else if (app.step === 5) {
+    box.innerHTML = `
+      <div class="space-y-1">
+        <h2 class="text-lg font-bold text-[var(--foreground)]">第五步：選擇你的大盤 ETF 投資策略與提領參數</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">主要透過低內扣、廣泛分散的市值型大盤 ETF 累積資產，不選個股、不看盤</p>
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-[var(--foreground)] block">1. 大盤 ETF 核心配置策略</label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${OPTIONS.etfStrategy.map(o => {
+            const active = o.id === a.etfStrategy;
+            return `<button type="button" data-group="etfStrategy" data-val="${o.id}" class="opt-card text-left p-4 rounded-xl border cursor-pointer ${
+              active ? "border-[var(--primary)] bg-[var(--secondary)]" : "border-[var(--border)] bg-[var(--background)] hover:border-[var(--muted-foreground)]"
+            }">
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-sm font-bold text-[var(--foreground)]">${o.label}</span>
+                <span class="font-mono text-xs font-semibold text-[var(--success)] shrink-0">估 ${o.nomReturn.toFixed(1)}%/年</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1.5 leading-relaxed">${o.desc}</p>
+              <div class="mt-2 pt-2 border-t border-[var(--card-border)] flex flex-wrap justify-between gap-1 text-xs">
+                <span class="font-mono text-[var(--foreground)]">${o.tickers}</span>
+                <span class="text-[var(--muted-foreground)]">${o.mddNote}</span>
+              </div>
+            </button>`;
+          }).join("")}
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-[var(--foreground)] block">2. 退休後安全提領率（決定財富自由門檻）</label>
+        ${renderOptionGrid("swr", a.swr, "grid-cols-1 sm:grid-cols-3")}
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-[var(--foreground)] block">3. 長期年均通膨率假設</label>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          ${OPTIONS.inflation.map(o => {
+            const active = o.id === a.inflation;
+            return `<button type="button" data-group="inflation" data-val="${o.id}" class="opt-card py-2.5 px-3 rounded-xl border text-xs font-semibold cursor-pointer ${
+              active ? "border-[var(--primary)] bg-[var(--secondary)] text-[var(--foreground)]" : "border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]"
+            }">${o.label}</button>`;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  // Bind all choice buttons inside stepContent
+  box.querySelectorAll("[data-group]").forEach(btn => {
+    btn.onclick = () => {
+      const g = btn.dataset.group;
+      const raw = btn.dataset.val;
+      const val = (g === "lifeSpan" || g === "swr" || g === "inflation") ? Number(raw) : raw;
+      app.ans[g] = val;
+      renderWizard();
+    };
+  });
+
+  // Update Prev / Next buttons
+  const prev = document.getElementById("btnPrev");
+  const next = document.getElementById("btnNext");
+  prev.disabled = app.step === 1;
+  next.textContent = app.step === STEPS.length ? "生成我的財富自由藍圖 →" : "下一步 →";
+}
+
+// ==================== RENDER REPORT ====================
+function buildEffectiveParams() {
+  const a = app.ans;
+  const brk = calcExpenseBreakdown(a);
+  const strat = getOpt("etfStrategy", a.etfStrategy);
+  const sb = app.sandbox || {};
+  return {
+    currentAge: a.currentAge,
+    retireAge: sb.retireAge ?? a.retireAge,
+    lifeSpan: Math.max((sb.retireAge ?? a.retireAge) + 10, a.lifeSpan),
+    currentSavings: a.currentSavings,
+    monthlyInvest: sb.monthlyInvest ?? a.monthlyInvest,
+    monthlyExpenseToday: sb.monthlyExpenseToday ?? brk.totalMonthlyToday,
+    kidsTotalToday: brk.kidsTotalToday,
+    kidsYears: brk.kidsYears,
+    pensionMonthly65Today: brk.pensionMonthly65Today,
+    nomReturnPct: sb.nomReturnPct ?? strat.nomReturn,
+    retireReturnPct: Math.min(sb.nomReturnPct ?? strat.nomReturn, strat.retireReturn),
+    inflation: a.inflation,
+    swr: a.swr,
+    crashTest: app.crashTest,
+    brk,
+    strat
+  };
+}
+
+function renderReport() {
+  const p = buildEffectiveParams();
+  const sim = simulateLifecycle(p);
+
+  // Sync Sandbox UI controls
+  document.getElementById("sbMonthly").value = p.monthlyInvest;
+  document.getElementById("sbMonthlyVal").textContent = fmtNT(p.monthlyInvest) + " / 月";
+  document.getElementById("sbRetireAge").min = Math.min(74, p.currentAge + 2);
+  document.getElementById("sbRetireAge").value = p.retireAge;
+  document.getElementById("sbRetireAgeVal").textContent = `${p.retireAge} 歲（累積 ${p.retireAge - p.currentAge} 年）`;
+  document.getElementById("sbReturn").value = p.nomReturnPct;
+  document.getElementById("sbReturnVal").textContent = `${p.nomReturnPct.toFixed(1)}% / 年`;
+  document.getElementById("sbExpense").value = p.monthlyExpenseToday;
+  document.getElementById("sbExpenseVal").textContent = fmtNT(p.monthlyExpenseToday) + " / 月";
+  document.getElementById("sbCrashTest").checked = app.crashTest;
+
+  // Status Banner
+  const isSuccess = sim.coveragePct >= 100 && sim.depletedAge === null;
+  const earlyYrs = sim.projectedFireAge !== null ? (p.retireAge - sim.projectedFireAge) : -99;
+  const tagEl = document.getElementById("statusTag");
+  const titleEl = document.getElementById("statusTitle");
+  const descEl = document.getElementById("statusDesc");
+
+  if (isSuccess) {
+    tagEl.style.color = "var(--success)";
+    tagEl.textContent = "財務藍圖達標 ・ ON TRACK";
+    titleEl.textContent = earlyYrs >= 1
+      ? `進度超前！你最快有機會在 ${sim.projectedFireAge} 歲（提早 ${earlyYrs} 年）實現財富自由`
+      : `計畫達標！預計 ${p.retireAge} 歲可安心退休並安穩花到 ${p.lifeSpan} 歲`;
+    descEl.textContent = `依目前大盤 ETF 複利路徑，${p.retireAge} 歲退休當年資產可累積至 ${fmtWan(sim.retireBalNominal)}（折合今日購買力 ${fmtWan(sim.retireBalReal)}），目標達成率 ${Math.round(sim.coveragePct)}%，活到 ${p.lifeSpan} 歲仍預估留有 ${fmtWan(sim.endBalReal)}（今日幣值）安全餘裕。`;
+  } else {
+    tagEl.style.color = "var(--warning)";
+    tagEl.textContent = sim.depletedAge ? `風險警示 ・ 預估 ${sim.depletedAge} 歲資產將用罄` : "尚有資金缺口 ・ 建議微調計畫";
+    titleEl.textContent = sim.projectedFireAge
+      ? `${p.retireAge} 歲退休達成率 ${Math.round(sim.coveragePct)}%，依現況預計 ${sim.projectedFireAge} 歲可達財富自由`
+      : `依目前儲蓄節奏與生活目標，退休金尚有較大缺口（達成率 ${Math.round(sim.coveragePct)}%）`;
+    descEl.textContent = `要在 ${p.retireAge} 歲無後顧之憂退休，退休當年需準備 ${fmtWan(sim.retireTargetNominal)}（今日幣值 ${fmtWan(sim.retireTargetReal)}）。你可以拖曳右側「壓力測試沙盒」或參考下方 3 個具體達標方案！`;
+  }
+
+  // 4 Core KPI Cards
+  const kpis = [
+    {
+      label: `財富自由目標（${p.retireAge} 歲）`,
+      val: fmtWan(sim.retireTargetNominal),
+      sub: `折合今日購買力 ${fmtWan(sim.retireTargetReal)}`,
+      tone: "text-[var(--foreground)]"
+    },
+    {
+      label: `預計累積資產（${p.retireAge} 歲）`,
+      val: fmtWan(sim.retireBalNominal),
+      sub: `目標達成率 ${Math.round(sim.coveragePct)}%｜今日值 ${fmtWan(sim.retireBalReal)}`,
+      tone: sim.coveragePct >= 100 ? "text-[var(--success)]" : "text-[var(--warning)]"
+    },
+    {
+      label: "理想退休月花費",
+      val: fmtNT(p.monthlyExpenseToday),
+      sub: `計入 ${(p.inflation*100).toFixed(1)}% 通膨 → 退休當年 ${fmtNT(sim.monthlyExpAtRetire)}`,
+      tone: "text-[var(--primary)]"
+    },
+    {
+      label: "預估達成財富自由年齡",
+      val: sim.projectedFireAge ? `${sim.projectedFireAge} 歲` : "80 歲以上",
+      sub: sim.depletedAge ? `⚠️ 若 ${p.retireAge} 歲退，${sim.depletedAge} 歲將歸零` : `資產可安穩支撐至 ${p.lifeSpan} 歲以上`,
+      tone: isSuccess ? "text-[var(--success)]" : "text-[var(--error)]"
+    }
+  ];
+  document.getElementById("reportKpis").innerHTML = kpis.map(k => `
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+      <div class="text-xs text-[var(--muted-foreground)]">${k.label}</div>
+      <div class="text-xl sm:text-2xl font-bold font-mono tabular-nums mt-1 ${k.tone}">${k.val}</div>
+      <div class="text-xs text-[var(--muted-foreground)] mt-1">${k.sub}</div>
+    </div>
+  `).join("");
+
+  // ==================== PERSONALIZED INVESTMENT ADVICE PANEL ====================
+  const reqOnTime = solveRequiredMonthly(p, p.retireAge, 0);
+  const reqStepUp = solveRequiredMonthly(p, p.retireAge, 0.05);
+  const earlyTargetAge = Math.max(p.currentAge + 2, p.retireAge - 3);
+  const reqEarly3 = earlyTargetAge < p.retireAge ? solveRequiredMonthly(p, earlyTargetAge, 0) : reqOnTime;
+  const diffNow = reqOnTime - p.monthlyInvest;
+  const recommendBase = Math.max(3000, reqOnTime);
+
+  // Broker toggle button styles
+  ["tw", "us"].forEach(m => {
+    const btn = document.getElementById(m === "tw" ? "btnBrokerTW" : "btnBrokerUS");
+    const active = app.brokerMode === m;
+    btn.className = "broker-btn px-3 py-1.5 rounded-lg font-medium border transition cursor-pointer " +
+      (active ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+              : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]");
+  });
+
+  // 3 Monthly DCA Recommendation Tiers
+  const adviceCards = [
+    {
+      badge: "核心建議・準時達標",
+      badgeCol: "var(--primary)",
+      title: `${p.retireAge} 歲準時退休・固定月投`,
+      amt: reqOnTime === 0 ? "NT$0（現有本金已夠）" : `${fmtNT(reqOnTime)} / 月`,
+      sub: reqOnTime === 0
+        ? "你現有資產複利已達標，維持投資可再提早自由"
+        : (diffNow > 0
+            ? `比你目前多 +${fmtNT(diffNow)}／月（${p.kidsTotalToday > 0 ? "已含 20 年育兒費緩衝" : "不含額外負債"}）`
+            : `讚！你目前每月已多投 ${fmtNT(Math.abs(diffNow))}，進度超前`),
+      applyVal: reqOnTime > 0 ? reqOnTime : p.monthlyInvest
+    },
+    {
+      badge: "小資友善・隨薪加碼",
+      badgeCol: "var(--success)",
+      title: "首年起步月投（每年隨調薪 +5%）",
+      amt: reqStepUp === 0 ? "NT$0（現有本金已夠）" : `${fmtNT(reqStepUp)} / 月起`,
+      sub: reqStepUp > 0
+        ? `今年先從 ${fmtNT(reqStepUp)} 開始，之後每年隨薪資成長加碼 5%，就能輕鬆接軌 ${p.retireAge} 歲目標`
+        : "現有本金已足夠複利達標",
+      applyVal: reqStepUp > 0 ? reqStepUp : p.monthlyInvest
+    },
+    {
+      badge: `加速自由・提早 ${p.retireAge - earlyTargetAge} 年`,
+      badgeCol: "var(--warning)",
+      title: `挑戰 ${earlyTargetAge} 歲提早退休`,
+      amt: reqEarly3 === 0 ? "NT$0" : `${fmtNT(reqEarly3)} / 月`,
+      sub: earlyTargetAge < p.retireAge
+        ? `若每月提高至 ${fmtNT(reqEarly3)}，可將財富自由年齡從 ${p.retireAge} 歲提早至 ${earlyTargetAge} 歲`
+        : "目前已接近最短累積期",
+      applyVal: reqEarly3 > 0 ? reqEarly3 : p.monthlyInvest
+    }
+  ];
+
+  document.getElementById("dcaAdviceCards").innerHTML = adviceCards.map((c, idx) => `
+    <div class="rounded-xl p-4 border ${idx === 0 ? "border-[var(--primary)] bg-[var(--secondary)]" : "border-[var(--card-border)] bg-[var(--background)]"} flex flex-col justify-between gap-2.5">
+      <div class="space-y-1">
+        <div class="text-xs font-semibold" style="color:${c.badgeCol}">${c.badge}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${c.title}</div>
+        <div class="text-xl sm:text-2xl font-bold font-mono tabular-nums text-[var(--foreground)] pt-0.5">${c.amt}</div>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${c.sub}</p>
+    </div>
+  `).join("");
+
+  // Specific Per-ETF Monthly Dollar Allocation Breakdown
+  const splitList = p.strat.splits[app.brokerMode] || p.strat.splits.tw;
+  const useAmt = reqOnTime > 0 ? reqOnTime : p.monthlyInvest;
+  document.getElementById("etfSplitSub").textContent =
+    `策略：${p.strat.label}｜以「${reqOnTime > 0 ? "準時達標建議月投 " + fmtNT(reqOnTime) : "目前月投 " + fmtNT(p.monthlyInvest)}」精確拆解：`;
+
+  const applyBtn = document.getElementById("btnApplyAdvice");
+  applyBtn.dataset.amt = useAmt;
+  applyBtn.textContent = Math.abs(p.monthlyInvest - useAmt) < 500 ? "✓ 目前模擬已為建議金額" : `套用 ${fmtNT(useAmt)} 至模擬圖`;
+
+  document.getElementById("etfSplitRows").innerHTML = splitList.map(item => {
+    const dollars = Math.round((useAmt * item.pct) / 100 / 100) * 100;
+    return `<div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-2.5 h-8 rounded-full shrink-0" style="background:${item.color}"></span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-mono text-sm font-bold text-[var(--foreground)]">${item.code}</span>
+            <span class="text-xs font-medium text-[var(--foreground)] truncate">${item.name}</span>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)]">${item.role}</div>
+        </div>
+      </div>
+      <div class="text-right font-mono tabular-nums shrink-0">
+        <div class="text-sm font-bold text-[var(--foreground)]">${fmtNT(dollars)} <span class="text-xs font-normal text-[var(--muted-foreground)]">/ 月</span></div>
+        <div class="text-xs text-[var(--primary)] font-semibold">佔比 ${item.pct}%</div>
+      </div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("etfBonusTip").innerHTML =
+    `<strong class="text-[var(--foreground)]">實戰執行口訣：</strong>設定每月發薪日隔天自動扣款上述金額；領到年終獎金或單筆閒錢（留足 6 個月緊急預備金後），依歷史回測 <strong>76%～91% 勝率</strong>，建議直接按上述比例<strong>單筆投入</strong>，避免留現金空等造成複利拖累。`;
+
+  // Cross-Strategy Required Monthly DCA Comparison
+  document.getElementById("stratCompareList").innerHTML = OPTIONS.etfStrategy.map(st => {
+    const reqForSt = solveRequiredMonthly({
+      ...p,
+      nomReturnPct: st.nomReturn,
+      retireReturnPct: st.retireReturn
+    }, p.retireAge, 0);
+    const isCur = st.id === app.ans.etfStrategy && !(app.sandbox && app.sandbox.nomReturnPct !== undefined);
+    const shortName = st.label.split("（")[0];
+    return `<button type="button" data-pickstrat="${st.id}" class="w-full text-left p-3 rounded-lg border transition cursor-pointer flex items-center justify-between gap-2 ${
+      isCur ? "border-[var(--primary)] bg-[var(--secondary)]" : "border-[var(--card-border)] bg-[var(--card)] hover:border-[var(--muted-foreground)]"
+    }">
+      <div class="min-w-0">
+        <div class="text-xs font-bold text-[var(--foreground)] truncate">${shortName} ${isCur ? "（目前）" : ""}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">預估 ${st.nomReturn.toFixed(1)}%/年｜${st.mddNote.split("，")[0]}</div>
+      </div>
+      <div class="text-right font-mono tabular-nums shrink-0">
+        <div class="text-sm font-bold ${isCur ? "text-[var(--primary)]" : "text-[var(--foreground)]"}">${reqForSt === 0 ? "已達標" : fmtNT(reqForSt)}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">每月所需</div>
+      </div>
+    </button>`;
+  }).join("");
+
+  document.querySelectorAll("[data-pickstrat]").forEach(btn => {
+    btn.onclick = () => {
+      app.ans.etfStrategy = btn.dataset.pickstrat;
+      if (app.sandbox) delete app.sandbox.nomReturnPct;
+      renderReport();
+    };
+  });
+
+  // Expense Breakdown
+  const totalToday = p.brk.totalMonthlyToday;
+  document.getElementById("breakdownTotal").innerHTML = `
+    <div class="text-base font-bold text-[var(--foreground)]">${fmtNT(totalToday)} / 月</div>
+    <div class="text-xs text-[var(--muted-foreground)]">年花費 ${fmtWan(totalToday * 12)}</div>
+  `;
+  document.getElementById("expenseBars").innerHTML = p.brk.items.map(it => {
+    const pct = totalToday > 0 ? (it.amount / totalToday) * 100 : 0;
+    return `<div class="space-y-1">
+      <div class="flex justify-between text-xs">
+        <span class="font-medium text-[var(--foreground)]">${it.label}</span>
+        <span class="font-mono tabular-nums text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">${fmtNT(it.amount)}</strong> (${pct.toFixed(0)}%)</span>
+      </div>
+      <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+        <div class="h-full rounded-full" style="width:${pct}%; background:${it.color}"></div>
+      </div>
+    </div>`;
+  }).join("");
+
+  const marLabel = getOpt("marital", app.ans.marital).label;
+  const kidOpt = getOpt("kids", app.ans.kids);
+  document.getElementById("familyNoteBox").innerHTML = `
+    <strong class="text-[var(--foreground)]">家庭現金流備註（${marLabel}）：</strong>
+    ${kidOpt.totalCost > 0
+      ? `已將「${kidOpt.label}」估計的階段性總育兒預算 <strong>${fmtWan(kidOpt.totalCost)}</strong>（前 ${kidOpt.years} 年平均約 ${fmtNT(p.brk.kidsMonthlyToday)}/月，隨通膨調整）精確計入工作期現金流，避免過度樂觀；待孩子成年後即不再佔用退休提領額度。`
+      : "目前未計入額外育兒教育費支出。"}
+    ${p.pensionMonthly65Today > 0
+      ? ` 法定退休金（勞保＋勞退）已設定於 <strong>65 歲起</strong> 折抵約 <strong>${fmtNT(p.pensionMonthly65Today)}/月</strong>（今日幣值）。`
+      : " 本次試算採最保守標準，完全不依賴政府年金。"}
+  `;
+
+  // Action Plan & Gap Solutions
+  const yrsToRet = Math.max(1, p.retireAge - p.currentAge);
+  const emergencyFund = p.monthlyExpenseToday * 6;
+  const actions = [
+    {
+      step: "01",
+      title: `建立核心大盤 ETF 自動扣款：${p.strat.tickers}`,
+      body: `維持每月定期定額 ${fmtNT(p.monthlyInvest)}（有年終或整筆獎金時，歷史勝率近 80% 建議直接單筆投入，不要刻意留現金等崩盤造成現金拖累）。`
+    },
+    {
+      step: "02",
+      title: `先留足 ${fmtWan(emergencyFund)} 緊急預備金，其餘全數在場內複利`,
+      body: `以 6 個月基本生活費作為高利活存或貨幣基金緩衝；緊急預備金之外不需為了等回檔而長期空手，讓大盤時間複利最大化。`
+    },
+    {
+      step: "03",
+      title: `距離退休前 5 年（${Math.max(p.currentAge, p.retireAge - 5)} 歲起）啟動防禦轉軌`,
+      body: `從積極股票型逐步拉高 20%～30% 中短期公債與現金（約 2～3 年生活費），防範「退休首年遇到大跌 -30%」的報酬順序風險。`
+    },
+    {
+      step: "04",
+      title: `每年只做一次「再平衡＋生活費通膨校正」`,
+      body: `每年底檢查一次股債／槓桿比例是否偏離目標超過 5%，並將調薪幅度的至少 50% 自動加碼進定期定額，能大幅提前 3～7 年自由。`
+    }
+  ];
+
+  document.getElementById("actionPlanList").innerHTML = actions.map(ac => `
+    <div class="flex gap-3 items-start p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+      <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--primary)] shrink-0 mt-0.5">${ac.step}</span>
+      <div class="space-y-0.5 min-w-0">
+        <div class="text-xs sm:text-sm font-semibold text-[var(--foreground)]">${ac.title}</div>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${ac.body}</p>
+      </div>
+    </div>
+  `).join("");
+
+  // Gap Solutions if not fully on track
+  const gapBox = document.getElementById("gapSolutions");
+  if (!isSuccess) {
+    gapBox.classList.remove("hidden");
+    const delayYrs = sim.projectedFireAge ? Math.max(1, sim.projectedFireAge - p.retireAge) : "5+";
+    const cutPct = Math.min(35, Math.max(5, Math.round((1 - sim.coveragePct / 100) * 100)));
+    gapBox.innerHTML = `
+      <div class="text-xs font-bold text-[var(--warning)]">⚡ 補齊資金缺口的 3 個量化解方（任選或組合）：</div>
+      <ul class="text-xs text-[var(--muted-foreground)] space-y-1.5 list-disc pl-4">
+        <li><strong class="text-[var(--foreground)]">提高投入：</strong>每月多投資大盤 ETF 約 <strong class="font-mono text-[var(--foreground)]">+${fmtNT(sim.extraMonthlyNeeded)}</strong>（總月投入達 ${fmtNT(p.monthlyInvest + sim.extraMonthlyNeeded)}）。</li>
+        <li><strong class="text-[var(--foreground)]">調整時間：</strong>將退休年齡延後約 <strong class="font-mono text-[var(--foreground)]">${delayYrs} 年</strong>，讓複利多滾幾年並縮短提領期。</li>
+        <li><strong class="text-[var(--foreground)]">優化花費或配置：</strong>退休月花費微調約 <strong class="font-mono text-[var(--foreground)]">-${cutPct}%</strong>，或搭配退休後輕度兼職／副業創造每月 1～2 萬現金流（可大幅降低所需本金 300～600 萬）。</li>
+      </ul>
+    `;
+  } else {
+    gapBox.classList.add("hidden");
+  }
+
+  // Footnote
+  document.getElementById("chartFootnote").textContent =
+    `假設條件：累積期年化 ${p.nomReturnPct.toFixed(1)}%（退休前 5 年平滑轉軌至 ${p.retireReturnPct.toFixed(1)}%）、年通膨 ${(p.inflation*100).toFixed(1)}%、安全提領率 ${(p.swr*100).toFixed(1)}%${app.crashTest ? "、已套用退休首年股災 -30% 壓力測試" : ""}。`;
+
+  // Milestone Table (every 5 years + exact retireAge + age 65 + final)
+  const keyAges = new Set([p.currentAge, p.retireAge, 65, p.lifeSpan]);
+  for (let a = Math.ceil(p.currentAge / 5) * 5; a <= p.lifeSpan; a += 5) keyAges.add(a);
+  const milestoneRows = sim.rows.filter(r => keyAges.has(r.age));
+  document.getElementById("milestoneBody").innerHTML = milestoneRows.map(r => {
+    const isRetMark = r.age === p.retireAge;
+    const stage = r.age < p.retireAge ? "累積複利期" : (r.age === p.retireAge ? "★ 退休起點" : (r.age >= 65 && p.pensionMonthly65Today > 0 ? "提領＋領年金" : "退休提領期"));
+    const flowStr = r.netFlow >= 0 ? `+${fmtWan(r.netFlow)}` : `-${fmtWan(Math.abs(r.netFlow))}`;
+    const flowCls = r.netFlow >= 0 ? "text-[var(--success)]" : "text-[var(--warning)]";
+    return `<tr class="${isRetMark ? "bg-[var(--secondary)] font-semibold" : ""}">
+      <td class="py-2 pr-3 text-[var(--foreground)]">${r.age} 歲</td>
+      <td class="py-2 px-2 font-sans ${isRetMark ? "text-[var(--primary)]" : "text-[var(--muted-foreground)]"}">${stage}</td>
+      <td class="py-2 px-2 text-right ${flowCls}">${flowStr}</td>
+      <td class="py-2 px-2 text-right text-[var(--foreground)]">${fmtWan(r.balNominal)}</td>
+      <td class="py-2 px-2 text-right text-[var(--muted-foreground)]">${fmtWan(r.balReal)}</td>
+      <td class="py-2 pl-2 text-right text-[var(--muted-foreground)]">${fmtNT(r.monthlyExpNow)}</td>
+    </tr>`;
+  }).join("");
+
+  drawLifecycleChart(sim, p);
+}
+
+// ==================== CANVAS LIFECYCLE CHART ====================
+function drawLifecycleChart(sim, p) {
+  const canvas = document.getElementById("lifeCanvas");
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(240, Math.floor(rect.height * dpr));
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const w = rect.width, h = rect.height;
+  const fg = cssVar("--foreground"), muted = cssVar("--muted-foreground"), border = cssVar("--card-border");
+  const cNom = cssVar("--chart-1"), cReal = cssVar("--chart-2"), cWarn = cssVar("--warning"), cErr = cssVar("--error");
+
+  const rows = sim.rows;
+  const pad = { l: 60, r: 16, t: 22, b: 30 };
+  const cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
+
+  const maxY = Math.max(
+    sim.retireTargetNominal * 1.15,
+    ...rows.map(r => r.balNominal),
+    1000000
+  ) * 1.06;
+
+  const mx = age => pad.l + ((age - p.currentAge) / Math.max(1, p.lifeSpan - p.currentAge)) * cw;
+  const my = val => pad.t + ch - (Math.max(0, val) / maxY) * ch;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px ui-monospace, SFMono-Regular, monospace";
+
+  // Horizontal Grid
+  ctx.strokeStyle = border; ctx.lineWidth = 1;
+  ctx.fillStyle = muted; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (let i = 0; i <= 4; i++) {
+    const val = (maxY * i) / 4;
+    const y = my(val);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillText(fmtWan(val), pad.l - 8, y);
+  }
+
+  // Retirement vertical shaded band
+  const rx = mx(p.retireAge);
+  ctx.save();
+  ctx.fillStyle = muted;
+  ctx.globalAlpha = 0.06;
+  ctx.fillRect(rx, pad.t, w - pad.r - rx, ch);
+  ctx.restore();
+
+  // Retirement vertical line
+  ctx.save();
+  ctx.strokeStyle = fg; ctx.globalAlpha = 0.35; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(rx, pad.t); ctx.lineTo(rx, h - pad.b); ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = fg; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+  ctx.fillText(`退休 ${p.retireAge}歲`, Math.min(w - 42, Math.max(pad.l + 32, rx)), pad.t - 5);
+
+  // Target FIRE line (at retireAge nominal threshold)
+  const ty = my(sim.retireTargetNominal);
+  ctx.save();
+  ctx.strokeStyle = cWarn; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(pad.l, ty); ctx.lineTo(w - pad.r, ty); ctx.stroke();
+  ctx.restore();
+
+  // X Axis Age Labels
+  ctx.fillStyle = muted; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const span = p.lifeSpan - p.currentAge;
+  const ageStep = span > 50 ? 10 : 5;
+  for (let a = p.currentAge; a <= p.lifeSpan; a += ageStep) {
+    ctx.fillText(`${a}歲`, mx(a), h - pad.b + 8);
+  }
+
+  // Area fill under Nominal curve
+  ctx.save();
+  ctx.beginPath();
+  rows.forEach((r, i) => {
+    const x = mx(r.age), y = my(r.balNominal);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.lineTo(mx(rows[rows.length - 1].age), my(0));
+  ctx.lineTo(mx(rows[0].age), my(0));
+  ctx.closePath();
+  ctx.fillStyle = cNom;
+  ctx.globalAlpha = 0.12;
+  ctx.fill();
+  ctx.restore();
+
+  // Nominal Curve
+  ctx.strokeStyle = cNom; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  rows.forEach((r, i) => {
+    const x = mx(r.age), y = my(r.balNominal);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Real Purchasing Power Curve
+  if (app.showReal) {
+    ctx.strokeStyle = cReal; ctx.lineWidth = 2;
+    ctx.beginPath();
+    rows.forEach((r, i) => {
+      const x = mx(r.age), y = my(r.balReal);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  // Dot at Retirement Age
+  const rRow = rows.find(r => r.age === p.retireAge);
+  if (rRow) {
+    ctx.fillStyle = cNom;
+    ctx.beginPath(); ctx.arc(mx(rRow.age), my(rRow.balNominal), 4.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Dot if Depleted
+  if (sim.depletedAge !== null) {
+    ctx.fillStyle = cErr;
+    ctx.beginPath(); ctx.arc(mx(sim.depletedAge), my(0), 5, 0, Math.PI * 2); ctx.fill();
+    ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillText(`⚠️ ${sim.depletedAge}歲歸零`, Math.min(w - 48, mx(sim.depletedAge)), my(0) - 8);
+  }
+}
+
+// ==================== VIEW SWITCHING & EVENTS ====================
+function switchView(v) {
+  app.view = v;
+  document.getElementById("viewWizard").classList.toggle("hidden", v !== "wizard");
+  document.getElementById("viewReport").classList.toggle("hidden", v !== "report");
+  document.getElementById("btnQuickDemo").classList.toggle("hidden", v === "report");
+  document.getElementById("btnToggleView").classList.toggle("hidden", v !== "report");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (v === "wizard") renderWizard();
+  else renderReport();
+}
+
+document.getElementById("btnPrev").onclick = () => {
+  if (app.step > 1) { app.step--; renderWizard(); }
+};
+document.getElementById("btnNext").onclick = () => {
+  if (app.step < STEPS.length) {
+    app.step++;
+    renderWizard();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else {
+    app.sandbox = null;
+    switchView("report");
+  }
+};
+document.getElementById("btnQuickDemo").onclick = () => { app.sandbox = null; switchView("report"); };
+document.getElementById("btnToggleView").onclick = () => switchView("wizard");
+document.getElementById("btnEditQuiz").onclick = () => switchView("wizard");
+document.getElementById("btnLogoHome").onclick = () => { app.step = 1; switchView("wizard"); };
+
+// Sandbox listeners
+function updateSandbox(key, val) {
+  if (!app.sandbox) app.sandbox = {};
+  app.sandbox[key] = val;
+  renderReport();
+}
+document.getElementById("sbMonthly").oninput = e => updateSandbox("monthlyInvest", Number(e.target.value));
+document.getElementById("sbRetireAge").oninput = e => updateSandbox("retireAge", Number(e.target.value));
+document.getElementById("sbReturn").oninput = e => updateSandbox("nomReturnPct", Number(e.target.value));
+document.getElementById("sbExpense").oninput = e => updateSandbox("monthlyExpenseToday", Number(e.target.value));
+document.getElementById("sbCrashTest").onchange = e => { app.crashTest = e.target.checked; renderReport(); };
+document.getElementById("chkRealValue").onchange = e => { app.showReal = e.target.checked; renderReport(); };
+document.getElementById("btnResetSandbox").onclick = () => { app.sandbox = null; app.crashTest = false; renderReport(); };
+
+// Advice panel listeners
+document.getElementById("btnBrokerTW").onclick = () => { app.brokerMode = "tw"; renderReport(); };
+document.getElementById("btnBrokerUS").onclick = () => { app.brokerMode = "us"; renderReport(); };
+document.getElementById("btnApplyAdvice").onclick = e => {
+  const amt = Number(e.currentTarget.dataset.amt || 0);
+  if (amt > 0) {
+    const slider = document.getElementById("sbMonthly");
+    if (amt > Number(slider.max)) slider.max = Math.ceil(amt / 10000) * 10000;
+    updateSandbox("monthlyInvest", amt);
+  }
+};
+
+// Copy text summary
+document.getElementById("btnCopyPlan").onclick = () => {
+  const p = buildEffectiveParams();
+  const sim = simulateLifecycle(p);
+  const reqOnTime = solveRequiredMonthly(p, p.retireAge, 0);
+  const reqStepUp = solveRequiredMonthly(p, p.retireAge, 0.05);
+  const useAmt = reqOnTime > 0 ? reqOnTime : p.monthlyInvest;
+  const splitLines = (p.strat.splits[app.brokerMode] || p.strat.splits.tw).map(item => {
+    const dollars = Math.round((useAmt * item.pct) / 100 / 100) * 100;
+    return `  - ${item.code} ${item.name} (${item.pct}%)：每月 ${fmtNT(dollars)}`;
+  });
+
+  const txt = [
+    `【我的大盤 ETF 財富自由規劃摘要】`,
+    `• 年齡時間軸：現在 ${p.currentAge} 歲 → 目標 ${p.retireAge} 歲退休（規劃至 ${p.lifeSpan} 歲）`,
+    `• 家庭規劃：${getOpt("marital", app.ans.marital).label}｜${getOpt("kids", app.ans.kids).label}`,
+    `• 理想退休月花費：${fmtNT(p.monthlyExpenseToday)}/月（含 ${(p.inflation*100).toFixed(1)}% 通膨，退休當年 ${fmtNT(sim.monthlyExpAtRetire)}/月）`,
+    `• 財富自由目標門檻：${fmtWan(sim.retireTargetNominal)}（今日幣值 ${fmtWan(sim.retireTargetReal)}）`,
+    `• 目前資產 / 每月投資：${fmtWan(p.currentSavings)} / 每月 ${fmtNT(p.monthlyInvest)}（達成率 ${Math.round(sim.coveragePct)}%）`,
+    `• 準時達標建議月投：${reqOnTime === 0 ? "現有本金已達標" : fmtNT(reqOnTime) + "/月"}（若每年隨調薪 +5%，首年可從 ${fmtNT(reqStepUp)}/月 起步）`,
+    `• 建議定期定額標的分配（${p.strat.label}，${app.brokerMode === "tw" ? "台股券商版" : "複委託／美股版"}）：`,
+    ...splitLines
+  ].join("\n");
+
+  const btn = document.getElementById("btnCopyPlan");
+  navigator.clipboard?.writeText(txt).then(() => {
+    btn.textContent = "✓ 已複製到剪貼簿";
+    setTimeout(() => btn.textContent = "複製規劃摘要", 2000);
+  }).catch(() => {
+    btn.textContent = "已產出摘要（請手動複製）";
+    setTimeout(() => btn.textContent = "複製規劃摘要", 2000);
+  });
+};
+
+window.addEventListener("resize", () => { if (app.view === "report") renderReport(); });
+window.addEventListener("themechange", () => { if (app.view === "report") renderReport(); });
+
+
+document.getElementById("btnThemeToggle").onclick = () => {
+  const root = document.documentElement;
+  const isDark = root.classList.contains("dark") || (!root.classList.contains("light") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  root.classList.remove("dark", "light");
+  root.classList.add(isDark ? "light" : "dark");
+  if (app.view === "report") renderReport();
+};
+
+// Initial Render
+renderWizard();
+</script>
+</body>
+</html>
