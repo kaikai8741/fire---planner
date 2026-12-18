@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>大盤 ETF 財富自由規劃器｜台灣・美國・歐洲三地退休藍圖</title>
-  <meta name="description" content="支援台灣 (NT$)、美國 (USD)、歐洲 (EUR) 三地生活費、房貸、家庭育兒與大盤 ETF 複利試算，快速打造專屬你的財富自由路線圖。" />
+  <title>大盤 ETF 財富自由規劃器｜台灣・美國・歐洲・馬來西亞退休藍圖</title>
+  <meta name="description" content="支援台灣 (NT$)、美國 (USD)、歐洲 (EUR)、馬來西亞 (MYR) 四地生活費、房貸、家庭育兒與大盤 ETF 複利試算，快速打造專屬你的財富自由路線圖。" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -108,16 +108,17 @@
         <span class="w-7 h-7 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-xs flex items-center justify-center shrink-0">FI</span>
         <div class="min-w-0">
           <div class="text-sm font-bold tracking-tight text-[var(--foreground)] truncate">財富自由規劃器</div>
-          <div id="navSub" class="text-xs text-[var(--muted-foreground)] hidden sm:block">台灣・美國・歐洲 大盤 ETF 退休引擎</div>
+          <div id="navSub" class="text-xs text-[var(--muted-foreground)] hidden sm:block">台灣・美國・歐洲・馬來西亞 大盤 ETF 退休引擎</div>
         </div>
       </button>
 
       <!-- Region Switcher + Quick Actions -->
       <div class="flex items-center gap-2 flex-wrap">
-        <div id="navRegionGroup" class="hidden inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5 text-xs" role="group" aria-label="切換生活地區">
+        <div id="navRegionGroup" class="hidden inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5 text-xs flex-wrap" role="group" aria-label="切換生活地區">
           <button type="button" data-region="tw" class="reg-btn px-2.5 py-1 rounded-md font-medium transition cursor-pointer">台灣 NT$</button>
           <button type="button" data-region="us" class="reg-btn px-2.5 py-1 rounded-md font-medium transition cursor-pointer">美國 USD</button>
           <button type="button" data-region="eu" class="reg-btn px-2.5 py-1 rounded-md font-medium transition cursor-pointer">歐洲 EUR</button>
+          <button type="button" data-region="my" class="reg-btn px-2.5 py-1 rounded-md font-medium transition cursor-pointer">馬來西亞 RM</button>
         </div>
         <button id="btnThemeToggle" class="text-xs px-2.5 py-1.5 rounded-lg border border-border hover:bg-secondary transition cursor-pointer" title="切換深色／淺色模式">深／淺色</button>
         <button id="btnQuickDemo" class="hidden px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
@@ -132,7 +133,7 @@
 
   <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
     <!-- ==================== VIEW 0: OPENING REGION SELECTION ==================== -->
-    <section id="viewWelcome" class="py-4 sm:py-10 space-y-8 fade-in">
+    <section id="viewWelcome" class="py-4 sm:py-8 space-y-8 fade-in">
       <div class="text-center max-w-2xl mx-auto space-y-3">
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--primary)]">
           大盤 ETF 財富自由規劃器
@@ -145,9 +146,9 @@
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-        <button type="button" data-start-region="tw" class="opt-card group text-left p-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex flex-col justify-between gap-6 cursor-pointer">
-          <div class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 max-w-4xl mx-auto">
+        <button type="button" data-start-region="tw" class="opt-card group text-left p-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex flex-col justify-between gap-5 cursor-pointer">
+          <div class="space-y-3.5">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-xs font-semibold text-[var(--primary)]">TAIWAN</div>
@@ -155,7 +156,7 @@
               </div>
               <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-[var(--secondary)] text-[var(--foreground)]">NT$ 台幣</span>
             </div>
-            <ul class="space-y-2 text-xs text-[var(--muted-foreground)] leading-relaxed">
+            <ul class="space-y-1.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
               <li>• 65 歲勞保年金＋勞退銜接計算</li>
               <li>• 健保低醫療成本、常見自住／房貸結構</li>
               <li>• 0050 搭配美股大盤（00646／VOO／VT）</li>
@@ -167,8 +168,8 @@
           </div>
         </button>
 
-        <button type="button" data-start-region="us" class="opt-card group text-left p-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex flex-col justify-between gap-6 cursor-pointer">
-          <div class="space-y-4">
+        <button type="button" data-start-region="us" class="opt-card group text-left p-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex flex-col justify-between gap-5 cursor-pointer">
+          <div class="space-y-3.5">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-xs font-semibold text-[var(--primary)]">UNITED STATES</div>
@@ -176,7 +177,7 @@
               </div>
               <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-[var(--secondary)] text-[var(--foreground)]">USD $</span>
             </div>
-            <ul class="space-y-2 text-xs text-[var(--muted-foreground)] leading-relaxed">
+            <ul class="space-y-1.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
               <li>• 67 歲 Social Security 社安金銜接</li>
               <li>• 納入 Property Tax／HOA、ACA 醫療與 529 育兒</li>
               <li>• VTI／VOO＋VXUS 或 VT，搭配 401(k)／HSA</li>
@@ -188,8 +189,8 @@
           </div>
         </button>
 
-        <button type="button" data-start-region="eu" class="opt-card group text-left p-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex flex-col justify-between gap-6 cursor-pointer">
-          <div class="space-y-4">
+        <button type="button" data-start-region="eu" class="opt-card group text-left p-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex flex-col justify-between gap-5 cursor-pointer">
+          <div class="space-y-3.5">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-xs font-semibold text-[var(--primary)]">EUROPE</div>
@@ -197,7 +198,7 @@
               </div>
               <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-[var(--secondary)] text-[var(--foreground)]">EUR €</span>
             </div>
-            <ul class="space-y-2 text-xs text-[var(--muted-foreground)] leading-relaxed">
+            <ul class="space-y-1.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
               <li>• 67 歲歐洲公共年金銜接計算</li>
               <li>• 公立醫療與平價高等教育物價結構</li>
               <li>• 愛爾蘭累積型 UCITS（VWCE／CSPX／AGGH）</li>
@@ -205,6 +206,27 @@
           </div>
           <div class="pt-3 border-t border-[var(--card-border)] flex items-center justify-between text-xs font-semibold text-[var(--primary)]">
             <span>選擇歐洲開始規劃</span>
+            <span class="transition-transform group-hover:translate-x-1">→</span>
+          </div>
+        </button>
+
+        <button type="button" data-start-region="my" class="opt-card group text-left p-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex flex-col justify-between gap-5 cursor-pointer">
+          <div class="space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-semibold text-[var(--primary)]">MALAYSIA</div>
+                <h2 class="text-xl font-bold text-[var(--foreground)] mt-0.5">馬來西亞生活</h2>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-[var(--secondary)] text-[var(--foreground)]">MYR RM</span>
+            </div>
+            <ul class="space-y-1.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+              <li>• 60 歲 EPF（KWSP）公積金提領銜接</li>
+              <li>• 納入吉隆坡／檳城物價與私人醫療卡 (Medical Card)</li>
+              <li>• 愛爾蘭 UCITS（VWRA／CSPX）省 30% 美股股息稅</li>
+            </ul>
+          </div>
+          <div class="pt-3 border-t border-[var(--card-border)] flex items-center justify-between text-xs font-semibold text-[var(--primary)]">
+            <span>選擇馬來西亞開始規劃</span>
             <span class="transition-transform group-hover:translate-x-1">→</span>
           </div>
         </button>
@@ -891,6 +913,153 @@ const REGIONS = {
       { t: "2. 善用在地免稅額與免費定期定額", b: "多數歐洲券商 (Trade Republic / Scalable / IBKR) 提供 Sparplan 免手續費定期定額，並留意各國資本利得免稅額。" },
       { t: `3. ${glideAge} 歲起拉高歐元避險債`, b: "退休前 5 年逐步拉高 20～30% 歐元避險債券 (AGGH) 與現金，同時避開股災與美元匯率波動。" }
     ]
+  },
+
+  my: {
+    id: "my",
+    name: "馬來西亞生活版",
+    short: "馬來西亞 RM",
+    currency: "RM ",
+    currencyCode: "MYR",
+    pensionName: "EPF 公積金提領",
+    pensionAge: 60,
+    subtitle: "馬幣計價（MYR）・納入 60 歲 EPF（KWSP）公積金銜接、私人醫療卡與愛爾蘭 UCITS 省稅 ETF 配置",
+    defaultInflation: 0.025,
+    defaultSavings: 150000,
+    defaultMonthlyInvest: 4000,
+    defaultMortgage: 2800,
+    savUnitDiv: 1000,
+    savUnitLabel: "K RM（千馬幣）",
+    savSliderMax: 2500000,
+    savSliderStep: 25000,
+    savPresets: [0, 100000, 300000, 600000, 1000000, 1500000],
+    moSliderMin: 500,
+    moSliderMax: 25000,
+    moSliderStep: 250,
+    moPresets: [1500, 3000, 5000, 8000, 12000],
+    moSolveRound: 100,
+    etfSplitRound: 50,
+    mortSliderMin: 500,
+    mortSliderMax: 12000,
+    mortSliderStep: 250,
+    mortPresets: [1500, 2800, 4500, 7000],
+    brokerLabels: { a: "愛爾蘭 UCITS (省稅)", b: "美股券商 (Moomoo/IBKR)" },
+    kids: [
+      { id: "none", label: "沒有／不計畫生小孩", desc: "無額外育兒與教育支出", totalCost: 0, years: 0 },
+      { id: "one_std", label: "計畫／已有 1 位小孩", desc: "華小／國中與本地大學為主", totalCost: 420000, years: 20 },
+      { id: "two_std", label: "計畫／已有 2 位小孩", desc: "兩位子女在地升學與日常養育", totalCost: 800000, years: 20 },
+      { id: "premium", label: "1～2 位＋獨中／國際學校與海外留學", desc: "國際學校學費與英澳美大學預備金", totalCost: 1500000, years: 20 },
+      { id: "grown", label: "孩子已長大獨立", desc: "已完成階段性教育支出", totalCost: 0, years: 0 }
+    ],
+    parents: [
+      { id: "none", label: "無需額外負擔", desc: "長輩財務獨立（RM 0／月）", monthly: 0 },
+      { id: "light", label: "輕度孝親補貼", desc: "固定家用與父母醫療卡分攤（RM 1,500／月）", monthly: 1500 },
+      { id: "heavy", label: "中度照護預備", desc: "主要奉養與私立醫療／看護預備（RM 3,500／月）", monthly: 3500 }
+    ],
+    housing: [
+      { id: "owned", label: "屆時已有無貸款自住房", desc: "公寓管理費 (Maintenance/Sinking Fund)、門牌稅與修繕", base: 900 },
+      { id: "mortgage", label: "目前／未來有房貸自住房", desc: "自訂房貸月付金與剩餘年數；繳清後僅計維護費", base: 900 },
+      { id: "rent_suburb", label: "退休後租屋（檳城／新山／雪蘭莪衛星區）", desc: "二線城市或吉隆坡外圍舒適公寓", base: 1800 },
+      { id: "rent_city", label: "退休後租屋（吉隆坡 KLCC／Mont Kiara／Bangsar）", desc: "巴生谷核心都會區優質住宅", base: 3400 },
+      { id: "retirement_home", label: "高階養生社區／銀髮照護宅", desc: "附照護服務與醫療支援之樂齡社區", base: 5800 }
+    ],
+    lifestyle: [
+      { id: "simple", label: "簡約在地生活派", desc: "小販中心、自煮為主與務實代步", base: 1800 },
+      { id: "comfort", label: "舒適中產平衡派", desc: "養車油錢、餐廳咖啡與日常品質消費", base: 3200 },
+      { id: "affluent", label: "精緻享樂生活派", desc: "高檔餐飲、興趣社交與無憂品味消費", base: 5800 }
+    ],
+    travel: [
+      { id: "domestic", label: "國內與東南亞輕旅行", desc: "馬來西亞境內、泰越星印短程旅遊", base: 450 },
+      { id: "asia", label: "每年 1～2 次日韓台澳旅遊", desc: "亞太地區中長程質感自由行", base: 1300 },
+      { id: "global", label: "每年多次歐美與環球慢旅", desc: "長程國際航班與高階飯店住宿", base: 3000 }
+    ],
+    medical: [
+      { id: "basic", label: "基礎 Medical Card＋公立醫院", desc: "基本住院醫療卡與政府門診", base: 650 },
+      { id: "solid", label: "完整私人醫療卡＋重疾與健檢", desc: "涵蓋 60 歲後醫療卡保費調漲緩衝", base: 1400 },
+      { id: "vip", label: "高端私立醫院無上限醫療＋看護", desc: "高規格私人病房與長期照護預備金", base: 2800 }
+    ],
+    pension: [
+      { id: "none", label: "完全不靠 EPF（最保守）", desc: "不計 EPF 公積金，100% 靠個人 ETF 自給自足", monthly65: 0 },
+      { id: "discounted", label: "溫和計入 EPF 提領（推薦）", desc: "60 歲起將 EPF 換算為穩定月領（打七折保守估）", monthly65: 2200 },
+      { id: "full", label: "完整 EPF 公積金提領", desc: "60 歲起完整估算長期繳納之 EPF 月提領", monthly65: 3800 }
+    ],
+    etfStrategy: [
+      {
+        id: "balanced_80_20",
+        label: "穩健股債配置（80% 全球大盤＋20% 債券）",
+        desc: "以愛爾蘭累積型 UCITS 省一半美股股息稅，搭配 20% 債券降波動",
+        tickers: "80% VWRA + 20% AGGU（或 VT + BND）",
+        nomReturn: 6.8, retireReturn: 5.5, mddNote: "歷史最大回撤約 -35% ～ -44%",
+        splits: {
+          a: [
+            { mkt: "全球", code: "VWRA", name: "Vanguard FTSE All-World (USD Acc)", pct: 80, role: "愛爾蘭 UCITS 全球股市・股息稅降至 15%", color: "var(--chart-1)" },
+            { mkt: "債券", code: "AGGU", name: "iShares 全球總體債 (USD Acc)", pct: 20, role: "累積型全球投資級債・股災避險緩衝", color: "var(--chart-3)" }
+          ],
+          b: [
+            { mkt: "全球", code: "VT", name: "Vanguard 全世界股票 ETF", pct: 80, role: "美股券商一檔買遍全球股市（0.07%）", color: "var(--chart-1)" },
+            { mkt: "美債", code: "BND", name: "Vanguard 美國總體債券 ETF", pct: 20, role: "美股帳戶防禦債券核心（0.03%）", color: "var(--chart-3)" }
+          ]
+        }
+      },
+      {
+        id: "core_100",
+        label: "經典純指數派（100% 全球＋美股大盤）",
+        desc: "大馬 FIRE 社群最推：用 IBKR 買愛爾蘭累積型 VWRA＋CSPX，兼顧省稅與分散馬幣匯率風險",
+        tickers: "60% VWRA + 40% CSPX（或 VT + VOO）",
+        nomReturn: 8.2, retireReturn: 6.0, mddNote: "歷史最大回撤約 -35% ～ -55%",
+        splits: {
+          a: [
+            { mkt: "全球", code: "VWRA", name: "Vanguard FTSE All-World (Acc)", pct: 60, role: "全球市值核心・自動股息再投資免 30% 稅", color: "var(--chart-1)" },
+            { mkt: "美股", code: "CSPX", name: "iShares Core S&P 500 (Acc)", pct: 40, role: "美股 500 強低費率成長（0.07%）", color: "var(--chart-2)" }
+          ],
+          b: [
+            { mkt: "全球", code: "VT", name: "Vanguard 全世界股票 ETF", pct: 60, role: "美股券商直買全球股市", color: "var(--chart-1)" },
+            { mkt: "美股", code: "VOO", name: "Vanguard S&P 500 ETF", pct: 40, role: "美股 500 強核心（0.03%）", color: "var(--chart-2)" }
+          ]
+        }
+      },
+      {
+        id: "growth_us_tw",
+        label: "積極科技成長（美股大盤＋那斯達克＋新興市場）",
+        desc: "鎖定美國科技龍頭長期複利，同時保留全球新興市場部位",
+        tickers: "55% CSPX + 35% CNDX + 10% EIMI",
+        nomReturn: 9.2, retireReturn: 6.2, mddNote: "歷史最大回撤約 -45% ～ -62%",
+        splits: {
+          a: [
+            { mkt: "美股", code: "CSPX", name: "iShares Core S&P 500 (Acc)", pct: 55, role: "愛爾蘭 UCITS 美股核心（0.07%）", color: "var(--chart-1)" },
+            { mkt: "科技", code: "CNDX", name: "iShares 那斯達克 100 (Acc)", pct: 35, role: "累積型科技成長引擎（免 30% 稅）", color: "var(--chart-2)" },
+            { mkt: "新興", code: "EIMI", name: "iShares 新興市場大盤 (Acc)", pct: 10, role: "涵蓋亞洲與新興經濟體分散", color: "var(--chart-4)" }
+          ],
+          b: [
+            { mkt: "美股", code: "VOO", name: "Vanguard S&P 500 ETF", pct: 55, role: "美國大盤核心（0.03%）", color: "var(--chart-1)" },
+            { mkt: "科技", code: "QQQM", name: "Invesco 那斯達克 100", pct: 35, role: "低費率科技龍頭成長（0.15%）", color: "var(--chart-2)" },
+            { mkt: "國際", code: "VXUS", name: "Vanguard 美國以外股市", pct: 10, role: "非美全球市場分散", color: "var(--chart-4)" }
+          ]
+        }
+      },
+      {
+        id: "smart_lev_13x",
+        label: "進階適度槓桿（70% 全球原型＋30% 2x 美股）",
+        desc: "等效 1.3x 曝險、每季再平衡；退休前 5 年自動降回原型＋EPF 防禦",
+        tickers: "70% VWRA / VT + 30% SSO (2x S&P500)",
+        nomReturn: 9.8, retireReturn: 6.0, mddNote: "歷史最大回撤約 -40% ～ -66%，需極佳紀律",
+        splits: {
+          a: [
+            { mkt: "全球", code: "VWRA", name: "Vanguard FTSE All-World (Acc)", pct: 70, role: "愛爾蘭 UCITS 全球原型核心", color: "var(--chart-1)" },
+            { mkt: "槓桿", code: "SSO", name: "ProShares 2x S&P 500", pct: 30, role: "拉升至 1.3x 曝險・每季再平衡", color: "var(--chart-5)" }
+          ],
+          b: [
+            { mkt: "全球", code: "VT", name: "Vanguard 全世界股票 ETF", pct: 70, role: "美股帳戶全球原型核心", color: "var(--chart-1)" },
+            { mkt: "槓桿", code: "SSO", name: "ProShares 2x S&P 500", pct: 30, role: "拉升至 1.3x 曝險・每季再平衡", color: "var(--chart-5)" }
+          ]
+        }
+      }
+    ],
+    tips: (emg, glideAge) => [
+      { t: "1. 優先選愛爾蘭 UCITS 省 30% 美股股息稅", b: `先存滿 ${emg} 馬幣緊急預備金；大馬與美國無稅務協定，透過 IBKR 買 VWRA／CSPX 可將美股股息預扣稅從 30% 降至 15% 且免美國遺產稅。` },
+      { t: "2. 把 EPF 公積金當成你的保本債券部位", b: "EPF 長期年化約 5%～6% 且具保本特性，可善用 PRS（最高 RM 3,000 所得稅減免）與 EPF 自願繳款，個人證券部位更能專心配置全球股票 ETF。" },
+      { t: `3. ${glideAge} 歲起預留馬幣緩衝與醫療卡保費`, b: "馬來西亞私人醫療卡 60 歲後保費調幅較高；退前 5 年起逐步預留 2～3 年馬幣現金或 EPF 提領緩衝，避免股災時被迫賣股換馬幣。" }
+    ]
   }
 };
 
@@ -1282,7 +1451,7 @@ function syncRegionButtons() {
   document.getElementById("wizTitle").textContent = `勾勒你的理想退休生活（${R.name}）`;
   document.getElementById("wizSubtitle").textContent = R.subtitle;
   document.getElementById("footerModelNote").textContent = app.view === "welcome"
-    ? "支援台灣 (NT$)、美國 (USD)、歐洲 (EUR) 三地大盤 ETF 退休與財務自由模擬"
+    ? "支援台灣 (NT$)、美國 (USD)、歐洲 (EUR)、馬來西亞 (MYR) 四地大盤 ETF 退休與財務自由模擬"
     : `目前地區：${R.name} (${R.currencyCode})｜月複利累積＋通膨調整提領＋${R.pensionAge} 歲${R.pensionName}銜接＋退前 5 年降溫`;
 }
 
