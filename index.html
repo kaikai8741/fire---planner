@@ -148,6 +148,10 @@
             <span class="text-[var(--muted-foreground)]">階段育兒預算：</span>
             <strong id="ribKids" class="font-mono tabular-nums text-[var(--warning)]">--</strong>
           </div>
+          <div id="ribMortWrap" class="hidden">
+            <span class="text-[var(--muted-foreground)]">房貸：</span>
+            <strong id="ribMort" class="font-mono tabular-nums text-[var(--foreground)]">--</strong>
+          </div>
         </div>
         <div class="text-[var(--muted-foreground)]">
           通膨後退休當年：<strong id="ribMonthlyFuture" class="font-mono tabular-nums text-[var(--foreground)]">--</strong>
@@ -492,6 +496,7 @@ const defaultAnswers = {
   lifeSpan: 90,
   marital: "couple_joint",
   kids: "one_std",
+  kidsAlreadyDeducted: false,
   parents: "light",
   housing: "owned",
   mortgageMonthly: 35000,
@@ -516,7 +521,8 @@ let app = {
   showReal: true,
   crashTest: false,
   brokerMode: "tw", // "tw" | "us"
-  detailTab: "expense" // "expense" | "strategy" | "milestone"
+  detailTab: "expense", // "expense" | "strategy" | "milestone"
+  showSingleKids: false
 };
 
 // ==================== FINANCIAL CALCULATION ENGINE ====================
@@ -540,7 +546,10 @@ function calcExpenseBreakdown(ans) {
   const parentsAmt = par.monthly;
 
   const totalMonthlyToday = housingAmt + lifestyleAmt + travelAmt + medicalAmt + parentsAmt;
-  const kidsMonthlyToday = kid.years > 0 ? Math.round(kid.totalCost / (kid.years * 12)) : 0;
+  // If married with split finances, user only bears 50% of total child-rearing cost
+  const kidShare = ans.marital === "couple_split" ? 0.5 : 1.0;
+  const kidsTotalToday = Math.round(kid.totalCost * kidShare);
+  const kidsMonthlyToday = kid.years > 0 ? Math.round(kidsTotalToday / (kid.years * 12)) : 0;
 
   return {
     items: [
@@ -551,7 +560,7 @@ function calcExpenseBreakdown(ans) {
       { key: "parents", label: "孝親與長輩照護", amount: parentsAmt, color: "var(--chart-5)" }
     ].filter(x => x.amount > 0),
     totalMonthlyToday,
-    kidsTotalToday: kid.totalCost,
+    kidsTotalToday,
     kidsYears: kid.years,
     kidsMonthlyToday,
     pensionMonthly65Today: Math.round(getOpt("pension", ans.pension).monthly65 * mar.pensionMult)
@@ -844,24 +853,29 @@ function cssVar(name) {
 }
 
 // ==================== RENDER WIZARD ====================
-function renderOptionGrid(groupName, currentVal, colsClass = "grid-cols-1 sm:grid-cols-3") {
+function renderOptionGrid(groupName, currentVal, colsClass = "grid-cols-1 sm:grid-cols-3", descFn = null, badgeFn = null) {
   return `<div class="grid ${colsClass} gap-2.5">
     ${OPTIONS[groupName].map(o => {
       const active = o.id === currentVal;
+      const desc = descFn ? descFn(o) : o.desc;
+      const badge = badgeFn ? badgeFn(o) : "";
       return `<button type="button" data-group="${groupName}" data-val="${o.id}" class="opt-card text-left p-3.5 rounded-xl border cursor-pointer ${
         active
           ? "border-[var(--primary)] bg-[var(--secondary)]"
           : "border-[var(--border)] bg-[var(--background)] hover:border-[var(--muted-foreground)]"
       }">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-sm font-semibold text-[var(--foreground)]">${o.label}</span>
+          <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+            <span class="text-sm font-semibold text-[var(--foreground)]">${o.label}</span>
+            ${badge ? `<span class="text-xs font-semibold text-[var(--primary)]">${badge}</span>` : ""}
+          </div>
           <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
             active ? "border-[var(--primary)] bg-[var(--primary)]" : "border-[var(--muted-foreground)]"
           }">
             ${active ? '<span class="w-1.5 h-1.5 rounded-full bg-[var(--primary-foreground)]"></span>' : ''}
           </span>
         </div>
-        ${o.desc ? `<p class="text-xs text-[var(--muted-foreground)] mt-1.5 leading-relaxed">${o.desc}</p>` : ""}
+        ${desc ? `<p class="text-xs text-[var(--muted-foreground)] mt-1.5 leading-relaxed">${desc}</p>` : ""}
       </button>`;
     }).join("")}
   </div>`;
@@ -877,15 +891,27 @@ function updateLiveRibbon() {
   const brk = calcExpenseBreakdown(app.ans);
   const yrs = Math.max(1, app.ans.retireAge - app.ans.currentAge);
   const futMo = brk.totalMonthlyToday * Math.pow(1 + app.ans.inflation, yrs);
+  const scopeTag = app.ans.marital === "couple_joint" ? "（兩人）" : "（個人）";
   document.getElementById("ribTimeline").textContent = `${app.ans.currentAge} 歲 → ${app.ans.retireAge} 歲（累積 ${yrs} 年）`;
-  document.getElementById("ribMonthlyToday").textContent = fmtNT(brk.totalMonthlyToday) + " / 月";
+  document.getElementById("ribMonthlyToday").textContent = fmtNT(brk.totalMonthlyToday) + "/月" + scopeTag;
   document.getElementById("ribMonthlyFuture").textContent = fmtNT(futMo) + " / 月";
   const kw = document.getElementById("ribKidsWrap");
   if (brk.kidsTotalToday > 0) {
     kw.classList.remove("hidden");
-    document.getElementById("ribKids").textContent = `${fmtWan(brk.kidsTotalToday)}（約 ${fmtNT(brk.kidsMonthlyToday)}/月×20年）`;
+    document.getElementById("ribKids").textContent = app.ans.kidsAlreadyDeducted
+      ? `${fmtWan(brk.kidsTotalToday)}（已含在日常開銷）`
+      : `${fmtWan(brk.kidsTotalToday)}（約 ${fmtNT(brk.kidsMonthlyToday)}/月）`;
   } else {
     kw.classList.add("hidden");
+  }
+  const mw = document.getElementById("ribMortWrap");
+  if (app.ans.housing === "mortgage" && app.ans.mortgageMonthly > 0) {
+    mw.classList.remove("hidden");
+    const endA = app.ans.currentAge + app.ans.mortgageYearsLeft;
+    const rem = endA - app.ans.retireAge;
+    document.getElementById("ribMort").textContent = `${fmtNT(app.ans.mortgageMonthly)}/月・${endA}歲繳清${rem > 0 ? `（退後剩${rem}年）` : ""}`;
+  } else {
+    mw.classList.add("hidden");
   }
 }
 
@@ -1092,10 +1118,22 @@ function renderWizard() {
   }
 
   else if (app.step === 2) {
+    const isSingle = a.marital === "single";
+    const isSplit = a.marital === "couple_split";
+    const kidsDesc = o => {
+      if (o.totalCost === 0) return o.desc;
+      const amt = Math.round(o.totalCost * (isSplit ? 0.5 : 1));
+      const mo = Math.round(amt / (o.years * 12));
+      return isSplit
+        ? `與伴侶各負擔一半：你需分攤約 ${fmtWan(amt)}（20 年平均約 ${fmtNT(mo)}／月）`
+        : `20 年總育兒與教育預算約 ${fmtWan(amt)}（平均約 ${fmtNT(mo)}／月）`;
+    };
+    const showKidsGrid = !isSingle || app.showSingleKids || a.kids !== "none";
+
     box.innerHTML = `
       <div class="space-y-1">
         <h2 class="text-lg font-bold text-[var(--foreground)]">第二步：家庭結構、婚姻與育兒規劃</h2>
-        <p class="text-xs text-[var(--muted-foreground)]">家庭責任會直接改變退休花費倍率與工作期的可投資餘額，請選擇最符合你的未來藍圖</p>
+        <p class="text-xs text-[var(--muted-foreground)]">後續的生活費與勞保數字都會依你的家庭結構自動換算</p>
       </div>
 
       <div class="space-y-2.5">
@@ -1104,8 +1142,21 @@ function renderWizard() {
       </div>
 
       <div class="space-y-2.5">
-        <label class="text-sm font-semibold text-[var(--foreground)] block">2. 子女養育與教育規劃（階段性 20 年支出，不永久計入退休後）</label>
-        ${renderOptionGrid("kids", a.kids, "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3")}
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="text-sm font-semibold text-[var(--foreground)]">
+            2. 子女養育與教育規劃${isSplit ? "（已自動以 50% 個人分攤計算）" : "（階段性 20 年，不永久計入退休後）"}
+          </label>
+          ${isSingle && showKidsGrid ? `<button id="btnHideSingleKids" type="button" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline cursor-pointer">收合為無子女</button>` : ""}
+        </div>
+        ${showKidsGrid
+          ? renderOptionGrid("kids", a.kids, "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3", kidsDesc)
+          : `<div class="p-3.5 rounded-xl border border-[var(--card-border)] bg-[var(--background)] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-[var(--muted-foreground)]">已依「單身自由派」預設為 <strong class="text-[var(--foreground)]">無子女支出</strong>（若為單親或有撫養計畫可展開設定）</span>
+              <button id="btnShowSingleKids" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-medium hover:bg-[var(--secondary)] cursor-pointer">
+                我有子女／撫養規劃
+              </button>
+            </div>`
+        }
       </div>
 
       <div class="space-y-2.5">
@@ -1113,26 +1164,55 @@ function renderWizard() {
         ${renderOptionGrid("parents", a.parents, "grid-cols-1 sm:grid-cols-3")}
       </div>
     `;
+
+    const btnShow = document.getElementById("btnShowSingleKids");
+    if (btnShow) btnShow.onclick = () => { app.showSingleKids = true; renderWizard(); };
+    const btnHide = document.getElementById("btnHideSingleKids");
+    if (btnHide) btnHide.onclick = () => { app.showSingleKids = false; app.ans.kids = "none"; renderWizard(); };
   }
 
   else if (app.step === 3) {
+    const mar = getOpt("marital", a.marital);
+    const isCouple = a.marital === "couple_joint";
+    const isSplit = a.marital === "couple_split";
+    const scopePrefix = isCouple ? "兩人合計約" : (isSplit ? "你個人分攤約" : "約");
     const isMort = a.housing === "mortgage";
     const mortEndAge = a.currentAge + a.mortgageYearsLeft;
     const remAfterRet = mortEndAge - a.retireAge;
+
+    const housingDesc = o => {
+      const amt = Math.round(o.base * mar.housingMult);
+      if (o.id === "mortgage") return `自訂房貸月付金與剩餘年數；繳清後維護費${scopePrefix} ${fmtNT(amt)}／月`;
+      if (o.id === "owned") return `管理費、稅金、水電與修繕（${scopePrefix} ${fmtNT(amt)}／月）`;
+      return `${o.desc.split("（")[0]}（${scopePrefix} ${fmtNT(amt)}／月）`;
+    };
+    const lifeDesc = o => {
+      const amt = Math.round(o.base * mar.adultMult);
+      return `${o.desc.split("（")[0]}（${isCouple ? "兩人合計" : "個人"}約 ${fmtNT(amt)}／月）`;
+    };
+    const travelDesc = o => {
+      const amt = Math.round(o.base * (mar.adultMult > 1 ? 1.7 : 1.0));
+      return `${o.desc.split("（")[0]}（${isCouple ? "兩人" : "個人"}約 ${fmtNT(amt)}／月，年約 ${fmtWan(amt * 12)}）`;
+    };
+    const medDesc = o => {
+      const amt = Math.round(o.base * mar.adultMult);
+      return `${o.desc.split("（")[0]}（${isCouple ? "兩人合計" : "個人"}約 ${fmtNT(amt)}／月）`;
+    };
+
     box.innerHTML = `
       <div class="space-y-1">
         <h2 class="text-lg font-bold text-[var(--foreground)]">第三步：勾選你想要的退休生活品質</h2>
-        <p class="text-xs text-[var(--muted-foreground)]">用具體的生活情境幫你精算「今日購買力」下的每月花費（系統已自動依家庭人數加權，並於試算時加入通膨）</p>
+        <p class="text-xs text-[var(--muted-foreground)]">以下金額皆已依「${mar.label}」直接換算為今日購買力，全部加總即為上方預估月花費</p>
       </div>
 
       <div class="space-y-3">
         <label class="text-sm font-semibold text-[var(--foreground)] block">1. 居住型態與房貸狀況</label>
-        ${renderOptionGrid("housing", a.housing, "grid-cols-1 sm:grid-cols-2")}
+        ${renderOptionGrid("housing", a.housing, "grid-cols-1 sm:grid-cols-2", housingDesc)}
 
         ${isMort ? `
         <div class="p-4 rounded-xl border border-[var(--primary)] bg-[var(--secondary)] space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-bold text-[var(--primary)]">房貸明細設定（房貸為固定月付金，不隨通膨上漲，繳清後即歸零）</span>
+            <span class="text-xs font-bold text-[var(--primary)]">房貸明細設定（固定月付金不漲通膨，繳清後即歸零）</span>
             <span id="mortStatusBadge" class="text-xs font-mono font-semibold text-[var(--foreground)]">
               預計 ${mortEndAge} 歲繳清${remAfterRet > 0 ? `（退休後剩 ${remAfterRet} 年）` : "（退休前已繳清）"}
             </span>
@@ -1141,7 +1221,7 @@ function renderWizard() {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2.5">
               <div class="flex justify-between items-center gap-2">
-                <label for="numMortMo" class="text-xs font-semibold text-[var(--foreground)]">每月房貸金額</label>
+                <label for="numMortMo" class="text-xs font-semibold text-[var(--foreground)]">${isSplit ? "你個人分攤房貸／月" : "每月房貸金額"}</label>
                 <div class="flex items-center gap-1">
                   <span class="text-xs text-[var(--muted-foreground)]">NT$</span>
                   <input id="numMortMo" type="number" min="0" max="500000" step="1000" value="${a.mortgageMonthly}"
@@ -1179,17 +1259,17 @@ function renderWizard() {
 
       <div class="space-y-2.5">
         <label class="text-sm font-semibold text-[var(--foreground)] block">2. 日常飲食與生活品味</label>
-        ${renderOptionGrid("lifestyle", a.lifestyle, "grid-cols-1 sm:grid-cols-3")}
+        ${renderOptionGrid("lifestyle", a.lifestyle, "grid-cols-1 sm:grid-cols-3", lifeDesc)}
       </div>
 
       <div class="space-y-2.5">
         <label class="text-sm font-semibold text-[var(--foreground)] block">3. 旅遊與休閒娛樂</label>
-        ${renderOptionGrid("travel", a.travel, "grid-cols-1 sm:grid-cols-3")}
+        ${renderOptionGrid("travel", a.travel, "grid-cols-1 sm:grid-cols-3", travelDesc)}
       </div>
 
       <div class="space-y-2.5">
         <label class="text-sm font-semibold text-[var(--foreground)] block">4. 醫療保險與長照安心緩衝</label>
-        ${renderOptionGrid("medical", a.medical, "grid-cols-1 sm:grid-cols-3")}
+        ${renderOptionGrid("medical", a.medical, "grid-cols-1 sm:grid-cols-3", medDesc)}
       </div>
     `;
 
@@ -1199,16 +1279,19 @@ function renderWizard() {
         const rem = endA - app.ans.retireAge;
         document.getElementById("mortStatusBadge").textContent =
           `預計 ${endA} 歲繳清${rem > 0 ? `（退休後剩 ${rem} 年）` : "（退休前已繳清）"}`;
+        updateLiveRibbon();
       };
       document.getElementById("inpMortMo").oninput = e => {
         app.ans.mortgageMonthly = Number(e.target.value);
         document.getElementById("numMortMo").value = app.ans.mortgageMonthly;
+        updateLiveRibbon();
       };
       document.getElementById("numMortMo").oninput = e => {
         const v = Number(e.target.value);
         if (e.target.value !== "" && !Number.isNaN(v) && v >= 0) {
           app.ans.mortgageMonthly = Math.round(v);
           document.getElementById("inpMortMo").value = Math.min(150000, Math.max(5000, app.ans.mortgageMonthly));
+          updateLiveRibbon();
         }
       };
       document.getElementById("numMortMo").onchange = e => {
@@ -1241,18 +1324,27 @@ function renderWizard() {
   }
 
   else if (app.step === 4) {
+    const mar = getOpt("marital", a.marital);
+    const isCouple = a.marital === "couple_joint";
+    const subjectLabel = isCouple ? "兩人合計" : "你個人";
     const brk = calcExpenseBreakdown(a);
     const savWan = Math.round(a.currentSavings / 10000);
+    const pensionDesc = o => {
+      if (o.monthly65 === 0) return o.desc;
+      const amt = Math.round(o.monthly65 * mar.pensionMult);
+      return `65 歲起計入勞保＋勞退（${subjectLabel}約 ${fmtNT(amt)}／月）`;
+    };
+
     box.innerHTML = `
       <div class="space-y-1">
-        <h2 class="text-lg font-bold text-[var(--foreground)]">第四步：盤點目前起跑點與退休金來源</h2>
-        <p class="text-xs text-[var(--muted-foreground)]">可拖動拉桿或直接打字輸入你現有的投資部位與每月定期定額能力</p>
+        <h2 class="text-lg font-bold text-[var(--foreground)]">第四步：盤點${subjectLabel}起跑點與退休金來源</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">${isCouple ? "因你在第二步選了「伴侶共同規劃」，請填入兩人加總的資產與每月投資金額" : "請填入你個人的投資起跑本金與每月定期定額能力（可直接打字輸入）"}</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
           <div class="flex justify-between items-center gap-2">
-            <label for="numSavWan" class="text-sm font-semibold text-[var(--foreground)]">目前已累積投資資產</label>
+            <label for="numSavWan" class="text-sm font-semibold text-[var(--foreground)]">${subjectLabel}已累積投資資產</label>
             <div class="flex items-center gap-1.5">
               <input id="numSavWan" type="number" min="0" max="50000" step="10" value="${savWan}"
                 class="w-24 text-right font-mono tabular-nums text-lg font-bold text-[var(--primary)] bg-[var(--card)] border border-[var(--border)] rounded-lg px-2 py-1 focus:outline-none focus:border-[var(--primary)]" />
@@ -1267,7 +1359,7 @@ function renderWizard() {
 
         <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
           <div class="flex justify-between items-center gap-2">
-            <label for="numMoInv" class="text-sm font-semibold text-[var(--foreground)]">每月定期定額金額</label>
+            <label for="numMoInv" class="text-sm font-semibold text-[var(--foreground)]">${subjectLabel}每月定期定額</label>
             <div class="flex items-center gap-1.5">
               <span class="text-xs text-[var(--muted-foreground)]">NT$</span>
               <input id="numMoInv" type="number" min="0" max="1000000" step="1000" value="${a.monthlyInvest}"
@@ -1278,13 +1370,22 @@ function renderWizard() {
           <div class="flex flex-wrap gap-1.5">
             ${[10000, 20000, 30000, 50000, 80000].map(v => `<button type="button" data-moinv="${v}" class="px-2.5 py-1 rounded-md text-xs border transition cursor-pointer ${a.monthlyInvest === v ? "border-[var(--primary)] bg-[var(--secondary)] text-[var(--foreground)] font-semibold" : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]"}">${(v/10000)}萬</button>`).join("")}
           </div>
-          ${brk.kidsMonthlyToday > 0 ? `<p class="text-xs text-[var(--warning)]">提醒：你選擇了育兒規劃（平均約 ${fmtNT(brk.kidsMonthlyToday)}/月×20年），系統試算時會自動從家庭現金流扣除這筆階段性育兒支出，請填入「扣除日常費、但尚未扣育兒費前」的家庭儲蓄力。</p>` : ""}
+          ${brk.kidsMonthlyToday > 0 ? `
+          <label class="flex items-start gap-2 pt-2 border-t border-[var(--card-border)] text-xs cursor-pointer select-none">
+            <input id="chkKidsDeducted" type="checkbox" ${a.kidsAlreadyDeducted ? "checked" : ""} class="mt-0.5 cursor-pointer" />
+            <span class="text-[var(--muted-foreground)] leading-relaxed">
+              <strong class="text-[var(--foreground)]">上方月投金額已扣除育兒費（不重複扣）</strong><br/>
+              ${a.kidsAlreadyDeducted
+                ? "已勾選：適合目前已在養育孩子、上述金額是扣完育兒費後的純投資額。"
+                : `未勾選：適合尚未生育者，系統將於前 20 年自動扣除育兒預算（約 ${fmtNT(brk.kidsMonthlyToday)}／月）。`}
+            </span>
+          </label>` : ""}
         </div>
       </div>
 
       <div class="space-y-2.5">
         <label class="text-sm font-semibold text-[var(--foreground)] block">是否計入法定退休金（勞保年金＋勞退，65 歲起領）</label>
-        ${renderOptionGrid("pension", a.pension, "grid-cols-1 sm:grid-cols-3")}
+        ${renderOptionGrid("pension", a.pension, "grid-cols-1 sm:grid-cols-3", pensionDesc)}
       </div>
     `;
 
@@ -1320,16 +1421,19 @@ function renderWizard() {
       app.ans.monthlyInvest = Math.max(0, Math.round(Number(e.target.value) || 0));
       renderWizard();
     };
+    const chkKd = document.getElementById("chkKidsDeducted");
+    if (chkKd) chkKd.onchange = e => { app.ans.kidsAlreadyDeducted = e.target.checked; renderWizard(); };
 
     document.querySelectorAll("[data-sav]").forEach(b => b.onclick = () => { app.ans.currentSavings = Number(b.dataset.sav); renderWizard(); });
     document.querySelectorAll("[data-moinv]").forEach(b => b.onclick = () => { app.ans.monthlyInvest = Number(b.dataset.moinv); renderWizard(); });
   }
 
   else if (app.step === 5) {
+    const recSwr = a.retireAge < 56 ? 0.035 : 0.04;
     box.innerHTML = `
       <div class="space-y-1">
         <h2 class="text-lg font-bold text-[var(--foreground)]">第五步：選擇你的大盤 ETF 投資策略與提領參數</h2>
-        <p class="text-xs text-[var(--muted-foreground)]">主要透過低內扣、廣泛分散的市值型大盤 ETF 累積資產，不選個股、不看盤</p>
+        <p class="text-xs text-[var(--muted-foreground)]">主要透過低成本、廣泛分散的台美市值型大盤 ETF 累積資產，不選個股、不看盤</p>
       </div>
 
       <div class="space-y-2.5">
@@ -1354,9 +1458,12 @@ function renderWizard() {
         </div>
       </div>
 
-      <div class="space-y-2.5">
-        <label class="text-sm font-semibold text-[var(--foreground)] block">2. 退休後安全提領率（決定財富自由門檻）</label>
-        ${renderOptionGrid("swr", a.swr, "grid-cols-1 sm:grid-cols-3")}
+      <div class="space-y-2">
+        <div>
+          <label class="text-sm font-semibold text-[var(--foreground)] block">2. 退休後每年提領比例（決定需要存多少本金）</label>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">比例越低越不容易把錢花完、但退休前需要存比較多本金；依你 ${a.retireAge} 歲退休建議選 ${(recSwr*100).toFixed(1)}%</p>
+        </div>
+        ${renderOptionGrid("swr", a.swr, "grid-cols-1 sm:grid-cols-3", null, o => o.id === recSwr ? "★ 推薦" : "")}
       </div>
 
       <div class="space-y-2.5">
@@ -1380,6 +1487,12 @@ function renderWizard() {
       const raw = btn.dataset.val;
       const val = (g === "lifeSpan" || g === "swr" || g === "inflation") ? Number(raw) : raw;
       app.ans[g] = val;
+      // Smart linkage: selecting Single defaults kids to none & collapses kids section
+      if (g === "marital" && val === "single") {
+        app.ans.kids = "none";
+        app.ans.kidsAlreadyDeducted = false;
+        app.showSingleKids = false;
+      }
       renderWizard();
     };
   });
@@ -1404,8 +1517,8 @@ function buildEffectiveParams() {
     currentSavings: a.currentSavings,
     monthlyInvest: sb.monthlyInvest ?? a.monthlyInvest,
     monthlyExpenseToday: sb.monthlyExpenseToday ?? brk.totalMonthlyToday,
-    kidsTotalToday: brk.kidsTotalToday,
-    kidsYears: brk.kidsYears,
+    kidsTotalToday: a.kidsAlreadyDeducted ? 0 : brk.kidsTotalToday,
+    kidsYears: a.kidsAlreadyDeducted ? 0 : brk.kidsYears,
     mortgageMonthly: a.housing === "mortgage" ? a.mortgageMonthly : 0,
     mortgageYearsLeft: a.housing === "mortgage" ? a.mortgageYearsLeft : 0,
     mortgageRedirect: a.mortgageRedirect,
@@ -1415,6 +1528,7 @@ function buildEffectiveParams() {
     inflation: a.inflation,
     swr: a.swr,
     crashTest: app.crashTest,
+    isCoupleJoint: a.marital === "couple_joint",
     brk,
     strat
   };
@@ -1428,6 +1542,7 @@ function renderReport() {
   const diffNow = reqOnTime - p.monthlyInvest;
   const isSuccess = sim.coveragePct >= 100 && sim.depletedAge === null;
   const earlyYrs = sim.projectedFireAge !== null ? (p.retireAge - sim.projectedFireAge) : -99;
+  const scopeTag = p.isCoupleJoint ? "（兩人合計）" : "";
 
   // Sync compact inline controls (sliders + number inputs)
   const moSlider = document.getElementById("sbMonthly");
@@ -1451,16 +1566,16 @@ function renderReport() {
 
   if (isSuccess) {
     tagEl.style.color = "var(--success)";
-    tagEl.textContent = "規劃達標 ・ ON TRACK";
+    tagEl.textContent = `規劃達標${scopeTag} ・ ON TRACK`;
     titleEl.textContent = earlyYrs >= 1
       ? `最快 ${sim.projectedFireAge} 歲就能財富自由（比目標提早 ${earlyYrs} 年）`
       : `進度達標！預計 ${p.retireAge} 歲可安心退休至 ${p.lifeSpan} 歲`;
     descEl.textContent = `維持目前投資節奏，${p.retireAge} 歲預計累積 ${fmtWan(sim.retireBalNominal)}（折合今日 ${fmtWan(sim.retireBalReal)}），目標達成率 ${Math.round(sim.coveragePct)}%。`;
   } else {
     tagEl.style.color = "var(--warning)";
-    tagEl.textContent = sim.depletedAge ? `提醒・依現況預估 ${sim.depletedAge} 歲資產將用罄` : "尚有缺口・建議微調投入金額或退休年齡";
+    tagEl.textContent = sim.depletedAge ? `提醒・依現況預估 ${sim.depletedAge} 歲資產將用罄` : `尚有缺口${scopeTag}・建議微調投入金額或退休年齡`;
     titleEl.textContent = reqOnTime > 0
-      ? `想在 ${p.retireAge} 歲安心退休，建議每月定期定額 ${fmtNT(reqOnTime)}`
+      ? `想在 ${p.retireAge} 歲安心退休，建議每月定期定額 ${fmtNT(reqOnTime)}${scopeTag}`
       : `${p.retireAge} 歲目標達成率 ${Math.round(sim.coveragePct)}%`;
     descEl.textContent = `目前月投 ${fmtNT(p.monthlyInvest)}（差額 ${fmtNT(Math.max(0, diffNow))}）；若不增加投入，依現況預計 ${sim.projectedFireAge ? sim.projectedFireAge + " 歲" : "延後多年"} 達成自由。`;
   }
@@ -1468,7 +1583,7 @@ function renderReport() {
   // 3 Hero Numbers (Clean & Scannable)
   const heroData = [
     {
-      label: `${p.retireAge} 歲達標建議月投`,
+      label: `${p.retireAge} 歲達標建議月投${scopeTag}`,
       val: reqOnTime === 0 ? "已達標" : fmtNT(reqOnTime),
       tone: "text-[var(--primary)]",
       sub: reqOnTime === 0
@@ -1507,7 +1622,7 @@ function renderReport() {
 
   const splitList = p.strat.splits[app.brokerMode] || p.strat.splits.tw;
   const useAmt = reqOnTime > 0 ? reqOnTime : p.monthlyInvest;
-  document.getElementById("etfSplitSub").textContent = `${p.strat.label.split("（")[0]}・每月共 ${fmtNT(useAmt)}`;
+  document.getElementById("etfSplitSub").textContent = `${p.strat.label.split("（")[0]}・每月共 ${fmtNT(useAmt)}${scopeTag}`;
 
   document.getElementById("etfSplitRows").innerHTML = splitList.map(item => {
     const dollars = Math.round((useAmt * item.pct) / 100 / 100) * 100;
@@ -1577,7 +1692,11 @@ function renderReport() {
       notes.push(`房貸每月 ${fmtNT(p.mortgageMonthly)} 預計 ${sim.mortgageEndAge} 歲（退休前）繳清${p.mortgageRedirect ? "，還清後將省下月付金自動轉投大盤 ETF" : ""}`);
     }
   }
-  if (kidOpt.totalCost > 0) notes.push(`育兒預算已計入工作期前 ${kidOpt.years} 年（總計 ${fmtWan(kidOpt.totalCost)}），退休後不重複計算`);
+  if (p.brk.kidsTotalToday > 0) {
+    notes.push(app.ans.kidsAlreadyDeducted
+      ? `育兒預算約 ${fmtWan(p.brk.kidsTotalToday)}（已由你目前月投扣除，系統未重複扣減）`
+      : `育兒預算已計入工作期前 ${kidOpt.years} 年（總計 ${fmtWan(p.brk.kidsTotalToday)}），退休後不重複計算`);
+  }
   if (p.pensionMonthly65Today > 0) notes.push(`勞保＋勞退於 65 歲起每月折抵 ${fmtNT(p.pensionMonthly65Today)}（今日幣值）`);
   else notes.push("本次試算採保守標準，未計入政府年金");
   document.getElementById("familyNoteBox").textContent = notes.join("；") + "。";
