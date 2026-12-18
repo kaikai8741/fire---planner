@@ -241,21 +241,29 @@
             <canvas id="lifeCanvas" class="w-full h-full block"></canvas>
           </div>
 
-          <!-- Compact Inline Sliders (Only the 2 most impactful levers + 1 crash toggle) -->
+          <!-- Compact Inline Sliders + Direct Typing -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[var(--card-border)] text-xs">
-            <div class="space-y-1">
-              <div class="flex justify-between">
-                <span class="text-[var(--muted-foreground)]">試算每月投資</span>
-                <strong id="sbMonthlyVal" class="font-mono tabular-nums text-[var(--foreground)]"></strong>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="sbMonthlyNum" class="text-[var(--muted-foreground)]">試算每月投資</label>
+                <div class="flex items-center gap-1">
+                  <span class="text-[var(--muted-foreground)]">NT$</span>
+                  <input id="sbMonthlyNum" type="number" min="0" max="1000000" step="1000"
+                    class="w-24 text-right font-mono tabular-nums font-bold text-[var(--foreground)] bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-0.5 focus:outline-none focus:border-[var(--primary)]" />
+                </div>
               </div>
               <input id="sbMonthly" type="range" min="3000" max="200000" step="1000" class="w-full cursor-pointer" />
             </div>
-            <div class="space-y-1">
-              <div class="flex justify-between">
-                <span class="text-[var(--muted-foreground)]">目標退休年齡</span>
-                <strong id="sbRetireAgeVal" class="font-mono tabular-nums text-[var(--foreground)]"></strong>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="sbRetireAgeNum" class="text-[var(--muted-foreground)]">目標退休年齡</label>
+                <div class="flex items-center gap-1">
+                  <input id="sbRetireAgeNum" type="number" min="20" max="85" step="1"
+                    class="w-16 text-right font-mono tabular-nums font-bold text-[var(--foreground)] bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-0.5 focus:outline-none focus:border-[var(--primary)]" />
+                  <span class="text-[var(--muted-foreground)]">歲</span>
+                </div>
               </div>
-              <input id="sbRetireAge" type="range" min="35" max="75" step="1" class="w-full cursor-pointer" />
+              <input id="sbRetireAge" type="range" min="35" max="80" step="1" class="w-full cursor-pointer" />
             </div>
           </div>
 
@@ -355,6 +363,7 @@ const OPTIONS = {
   ],
   housing: [
     { id: "owned", label: "屆時已有無貸款自住房", desc: "僅計管理費、稅金、水電與修繕（約 NT$7,000／月）", base: 7000 },
+    { id: "mortgage", label: "目前／未來有房貸自住房", desc: "自訂每月房貸與剩餘年數；繳清後僅剩維護費 NT$7,000／月", base: 7000 },
     { id: "rent_suburb", label: "退休後租屋（中南部／蛋白區）", desc: "舒適 1～2 房租金與雜費（約 NT$18,000／月）", base: 18000 },
     { id: "rent_city", label: "退休後租屋（雙北都會區）", desc: "交通醫療便利之電梯住宅（約 NT$32,000／月）", base: 32000 },
     { id: "retirement_home", label: "高齡友善養生村／海外旅居", desc: "含照護設施或跨國居住彈性（約 NT$48,000／月）", base: 48000 }
@@ -485,6 +494,9 @@ const defaultAnswers = {
   kids: "one_std",
   parents: "light",
   housing: "owned",
+  mortgageMonthly: 35000,
+  mortgageYearsLeft: 25,
+  mortgageRedirect: true,
   lifestyle: "comfort",
   travel: "asia",
   medical: "solid",
@@ -551,6 +563,7 @@ function simulateLifecycle(params) {
     currentAge, retireAge, lifeSpan,
     currentSavings, monthlyInvest,
     monthlyExpenseToday, kidsTotalToday, kidsYears,
+    mortgageMonthly = 0, mortgageYearsLeft = 0, mortgageRedirect = false,
     pensionMonthly65Today, nomReturnPct, retireReturnPct,
     inflation, swr, crashTest
   } = params;
@@ -559,46 +572,40 @@ function simulateLifecycle(params) {
   const rAcc = nomReturnPct / 100;
   const rRet = retireReturnPct / 100;
   const rAccMonthly = Math.pow(1 + rAcc, 1 / 12) - 1;
+  const mortgageEndAge = mortgageMonthly > 0 && mortgageYearsLeft > 0 ? currentAge + mortgageYearsLeft : 0;
 
   // Target FIRE nest egg at any age `a` (nominal dollars at that age)
   function calcFireTargetAtAge(a) {
     const t = a - currentAge;
     const infl = Math.pow(1 + inflation, t);
     const annExpAtA = monthlyExpenseToday * 12 * infl;
-    // Pension kicks in at age 65 (also assumed to keep pace with inflation conservatively at 80% or 100% — use 100% real value for clarity)
     const annPenAtA = pensionMonthly65Today * 12 * infl;
 
+    let baseTarget = 0;
     if (a >= 65) {
-      const netAnn = Math.max(0, annExpAtA - annPenAtA);
-      return netAnn / swr;
+      baseTarget = Math.max(0, annExpAtA - annPenAtA) / swr;
     } else {
-      // Early retirement bridge: before 65 you have no pension; from 65 onward net expense drops by pension
       const netAnnAfter65 = Math.max(0, annExpAtA - annPenAtA);
       const basePerpetual = netAnnAfter65 / swr;
-      // Bridge PV needed to cover the pension gap between age `a` and 65 (growing with inflation, discounted at rRet)
       const bridgeYears = 65 - a;
       let bridgePV = 0;
       for (let k = 0; k < bridgeYears; k++) {
-        // Real discount factor from year k to 0
         bridgePV += annPenAtA * Math.pow((1 + inflation) / (1 + rRet), k + 0.5);
       }
-      return basePerpetual + bridgePV;
+      baseTarget = basePerpetual + bridgePV;
     }
-  }
 
-  // Child-rearing annual cashflow impact (spread over kidsYears starting now, inflation adjusted)
-  // Note: We assume user's `monthlyInvest` is their planned ETF savings, while kids cost reduces effective investable amount if kids > 0?
-  // Wait: Users might already factor kids into their budget OR want to see the separate kid reserve!
-  // Better & more transparent: We model kids cost as a dedicated goal funded alongside retirement (subtracted from portfolio during kid years, or shown clearly),
-  // Wait — if someone has 0 savings and 15k/mo savings, subtracting 14.5k/mo for kids would make savings 0 and confuse them.
-  // Instead, let's treat kid-rearing as a REAL cash-flow expense that either draws 50% from investable surplus or shows as a separate lump-sum reserve?
-  // NO, even cleaner and 100% honest: During years 1..kidsYears, parents spend `kidsAnnualCost`. Since `monthlyInvest` is "目前每月可投入大盤 ETF 的金額",
-  // let's distinguish clearly: if user hasn't had kids yet or is raising kids, we include an explicit "育兒基金專戶目標" (kidsTotalToday) added to total lifetime capital needed,
-  // OR deduct 35% from growth? Wait: adding `kidsReservePV` or deducting from cashflow?
-  // Let's think! If a 30-year-old says "I plan to have 1 kid (350萬 over 20 yrs)" and "I can currently invest 25,000/mo", when the kid arrives, their surplus WILL drop by ~14,500/mo (or they must fund that 350萬 out of their wealth)!
-  // Let's check: if we deduct `kidsAnnualToday * infl` from annual net wealth accumulation (clamped so you don't go into debt, i.e., if net contribution < 0 it draws from savings), let's see what happens for defaultAnswers:
-  // Default: age 30->55, couple_joint, 1 kid (350萬/20yr = 14,583/mo), monthlyInvest = 25,000 -> wait, if couple invests 25,000 total, 25,000 - 14,583 = 10,417/mo left!
-  // Let's make sure the user SEES this transparently: in Step 4 we ask "扣除日常開銷後，目前每月可投入大盤 ETF 的金額", and if they selected kids, we add a clear checkbox/note "是否尚未扣除未來育兒費（系統自動於前 20 年計入育兒支出）" — default ON when kids > 0! That way there's ZERO ambiguity!
+    // Add PV of remaining fixed-nominal mortgage payments if not yet paid off by age `a`
+    if (mortgageEndAge > a) {
+      const mRem = mortgageEndAge - a;
+      let mBridge = 0;
+      for (let k = 0; k < mRem; k++) {
+        mBridge += (mortgageMonthly * 12) / Math.pow(1 + rRet, k + 0.5);
+      }
+      baseTarget += mBridge;
+    }
+    return baseTarget;
+  }
 
   const rows = [];
   let bal = currentSavings;
@@ -611,10 +618,10 @@ function simulateLifecycle(params) {
     const t = age - currentAge;
     const infl = Math.pow(1 + inflation, t);
     const isRetired = age >= retireAge;
-    const monthlyExpNow = monthlyExpenseToday * infl;
+    const hasMortgageThisYr = mortgageEndAge > 0 && age < mortgageEndAge;
+    const monthlyExpNow = monthlyExpenseToday * infl + (isRetired && hasMortgageThisYr ? mortgageMonthly : 0);
     const targetNow = calcFireTargetAtAge(age);
 
-    // Check FIRE crossover before withdrawals (only if >= currentAge)
     if (fireAge === null && bal >= targetNow) {
       fireAge = age;
     }
@@ -628,8 +635,6 @@ function simulateLifecycle(params) {
     let expenseOut = 0;
 
     if (!isRetired) {
-      // Accumulation year: monthly compounding
-      // Glide path: last 5 years before retirement gradually blend return from rAcc to rRet
       const yrsLeft = retireAge - age;
       let yrReturn = rAcc;
       if (yrsLeft <= 5 && rAcc > rRet) {
@@ -637,9 +642,10 @@ function simulateLifecycle(params) {
         yrReturn = rRet + (rAcc - rRet) * w;
       }
       const rm = Math.pow(1 + yrReturn, 1 / 12) - 1;
-      // Kid cost spread over first `kidsYears`
       const kidMo = (kidsYears > 0 && t < kidsYears) ? (kidsTotalToday / (kidsYears * 12)) * infl : 0;
-      const netMo = monthlyInvest - kidMo;
+      // If mortgage was paid off before retirement and user chose to redirect freed cash into ETF
+      const freedMortgageMo = (mortgageEndAge > 0 && mortgageRedirect && age >= mortgageEndAge) ? mortgageMonthly : 0;
+      const netMo = monthlyInvest + freedMortgageMo - kidMo;
       for (let m = 0; m < 12; m++) {
         bal = bal * (1 + rm) + netMo;
         if (bal < 0) bal = 0;
@@ -647,16 +653,14 @@ function simulateLifecycle(params) {
       netFlow = netMo * 12;
       kidOutflow = kidMo * 12;
     } else {
-      // Retirement withdrawal year
-      expenseOut = monthlyExpNow * 12;
+      expenseOut = monthlyExpenseToday * 12 * infl;
+      const mortgageYr = hasMortgageThisYr ? mortgageMonthly * 12 : 0;
       pensionIn = (age >= 65) ? pensionMonthly65Today * 12 * infl : 0;
       const kidYr = (kidsYears > 0 && t < kidsYears) ? (kidsTotalToday / kidsYears) * infl : 0;
-      const withdrawal = Math.max(0, expenseOut + kidYr - pensionIn);
+      const withdrawal = Math.max(0, expenseOut + mortgageYr + kidYr - pensionIn);
       netFlow = -withdrawal;
 
-      // Apply crash stress test in first year of retirement if enabled
       let yrRet = (crashTest && age === retireAge) ? -0.30 : rRet;
-      // Withdraw half at start, compound, withdraw half (mid-year convention)
       bal = (bal - withdrawal * 0.5) * (1 + yrRet) - withdrawal * 0.5;
       if (bal <= 0) {
         bal = 0;
@@ -668,6 +672,7 @@ function simulateLifecycle(params) {
       age,
       t,
       isRetired,
+      hasMortgageThisYr,
       balNominal: Math.round(bal),
       balReal: Math.round(bal / infl),
       targetNominal: Math.round(targetNow),
@@ -679,7 +684,6 @@ function simulateLifecycle(params) {
     });
   }
 
-  // If fireAge wasn't reached by retireAge, compute theoretical fireAge if user keeps working past retireAge (up to 80)
   let projectedFireAge = fireAge;
   if (projectedFireAge === null) {
     let b2 = currentSavings;
@@ -691,7 +695,8 @@ function simulateLifecycle(params) {
         break;
       }
       const kidMo = (kidsYears > 0 && t < kidsYears) ? (kidsTotalToday / (kidsYears * 12)) * infl : 0;
-      const netMo = monthlyInvest - kidMo;
+      const freedMortgageMo = (mortgageEndAge > 0 && mortgageRedirect && a >= mortgageEndAge) ? mortgageMonthly : 0;
+      const netMo = monthlyInvest + freedMortgageMo - kidMo;
       for (let m = 0; m < 12; m++) {
         b2 = Math.max(0, b2 * (1 + rAccMonthly) + netMo);
       }
@@ -699,17 +704,14 @@ function simulateLifecycle(params) {
   }
 
   const endRow = rows[rows.length - 1];
-  const retireRow = rows.find(r => r.age === retireAge) || rows[0];
   const inflAtRetire = Math.pow(1 + inflation, yearsToRetire);
   const coveragePct = retireTargetNominal > 0 ? (retireBalNominal / retireTargetNominal) * 100 : 100;
 
-  // Compute exact extra monthly savings needed if gap exists (binary search)
   let extraMonthlyNeeded = 0;
   if (retireBalNominal < retireTargetNominal || depletedAge !== null) {
     let lo = 0, hi = 300000;
     for (let iter = 0; iter < 30; iter++) {
       const mid = (lo + hi) / 2;
-      // Quick test reaching retireTargetNominal at retireAge
       let b = currentSavings;
       for (let a = currentAge; a < retireAge; a++) {
         const t = a - currentAge;
@@ -718,7 +720,8 @@ function simulateLifecycle(params) {
         const yrReturn = (yrsLeft <= 5 && rAcc > rRet) ? rRet + (rAcc - rRet) * (yrsLeft / 5) : rAcc;
         const rm = Math.pow(1 + yrReturn, 1 / 12) - 1;
         const kidMo = (kidsYears > 0 && t < kidsYears) ? (kidsTotalToday / (kidsYears * 12)) * infl : 0;
-        const netMo = monthlyInvest + mid - kidMo;
+        const freedMortgageMo = (mortgageEndAge > 0 && mortgageRedirect && a >= mortgageEndAge) ? mortgageMonthly : 0;
+        const netMo = monthlyInvest + mid + freedMortgageMo - kidMo;
         for (let m = 0; m < 12; m++) b = Math.max(0, b * (1 + rm) + netMo);
       }
       if (b >= retireTargetNominal) hi = mid; else lo = mid;
@@ -732,13 +735,14 @@ function simulateLifecycle(params) {
     retireBalReal: Math.round(retireBalNominal / inflAtRetire),
     retireTargetNominal: Math.round(retireTargetNominal),
     retireTargetReal: Math.round(retireTargetNominal / inflAtRetire),
-    monthlyExpAtRetire: Math.round(monthlyExpenseToday * inflAtRetire),
+    monthlyExpAtRetire: Math.round(monthlyExpenseToday * inflAtRetire + (mortgageEndAge > retireAge ? mortgageMonthly : 0)),
     coveragePct,
     projectedFireAge,
     depletedAge,
     endBalNominal: endRow.balNominal,
     endBalReal: endRow.balReal,
-    extraMonthlyNeeded
+    extraMonthlyNeeded,
+    mortgageEndAge
   };
 }
 
@@ -747,6 +751,7 @@ function solveRequiredMonthly(params, targetRetireAge, annualStepUpRate = 0) {
   const {
     currentAge, lifeSpan, currentSavings,
     monthlyExpenseToday, kidsTotalToday, kidsYears,
+    mortgageMonthly = 0, mortgageYearsLeft = 0, mortgageRedirect = false,
     pensionMonthly65Today, nomReturnPct, retireReturnPct,
     inflation, swr, crashTest
   } = params;
@@ -754,19 +759,31 @@ function solveRequiredMonthly(params, targetRetireAge, annualStepUpRate = 0) {
   const rAcc = nomReturnPct / 100;
   const rRet = retireReturnPct / 100;
   const retAge = Math.max(currentAge + 1, targetRetireAge);
+  const mortgageEndAge = mortgageMonthly > 0 && mortgageYearsLeft > 0 ? currentAge + mortgageYearsLeft : 0;
 
   function targetAt(a) {
     const t = a - currentAge;
     const infl = Math.pow(1 + inflation, t);
     const annExp = monthlyExpenseToday * 12 * infl;
     const annPen = pensionMonthly65Today * 12 * infl;
-    if (a >= 65) return Math.max(0, annExp - annPen) / swr;
-    const basePerp = Math.max(0, annExp - annPen) / swr;
-    let bridge = 0;
-    for (let k = 0; k < 65 - a; k++) {
-      bridge += annPen * Math.pow((1 + inflation) / (1 + rRet), k + 0.5);
+    let baseT = 0;
+    if (a >= 65) baseT = Math.max(0, annExp - annPen) / swr;
+    else {
+      const basePerp = Math.max(0, annExp - annPen) / swr;
+      let bridge = 0;
+      for (let k = 0; k < 65 - a; k++) {
+        bridge += annPen * Math.pow((1 + inflation) / (1 + rRet), k + 0.5);
+      }
+      baseT = basePerp + bridge;
     }
-    return basePerp + bridge;
+    if (mortgageEndAge > a) {
+      let mBridge = 0;
+      for (let k = 0; k < mortgageEndAge - a; k++) {
+        mBridge += (mortgageMonthly * 12) / Math.pow(1 + rRet, k + 0.5);
+      }
+      baseT += mBridge;
+    }
+    return baseT;
   }
 
   const reqAtRet = targetAt(retAge);
@@ -782,16 +799,18 @@ function solveRequiredMonthly(params, targetRetireAge, annualStepUpRate = 0) {
         const rm = Math.pow(1 + yrReturn, 1 / 12) - 1;
         const moGross = startMonthly * Math.pow(1 + annualStepUpRate, t);
         const kidMo = (kidsYears > 0 && t < kidsYears) ? (kidsTotalToday / (kidsYears * 12)) * infl : 0;
-        const netMo = moGross - kidMo;
+        const freedMortgageMo = (mortgageEndAge > 0 && mortgageRedirect && age >= mortgageEndAge) ? mortgageMonthly : 0;
+        const netMo = moGross + freedMortgageMo - kidMo;
         for (let m = 0; m < 12; m++) {
           bal = Math.max(0, bal * (1 + rm) + netMo);
         }
       } else {
         if (age === retAge && bal < reqAtRet) return false;
         const expOut = monthlyExpenseToday * 12 * infl;
+        const mortgageYr = (mortgageEndAge > 0 && age < mortgageEndAge) ? mortgageMonthly * 12 : 0;
         const penIn = (age >= 65) ? pensionMonthly65Today * 12 * infl : 0;
         const kidYr = (kidsYears > 0 && t < kidsYears) ? (kidsTotalToday / kidsYears) * infl : 0;
-        const wd = Math.max(0, expOut + kidYr - penIn);
+        const wd = Math.max(0, expOut + mortgageYr + kidYr - penIn);
         const yrRet = (crashTest && age === retAge) ? -0.30 : rRet;
         bal = (bal - wd * 0.5) * (1 + yrRet) - wd * 0.5;
         if (bal <= 0) return false;
@@ -906,58 +925,170 @@ function renderWizard() {
   if (app.step === 1) {
     const yrsAcc = Math.max(1, a.retireAge - a.currentAge);
     const yrsRet = Math.max(1, a.lifeSpan - a.retireAge);
+    const minRet = Math.min(79, a.currentAge + 1);
+    const minLife = Math.min(109, a.retireAge + 5);
+    const lifePresets = [
+      { v: 85, label: "85 歲", tag: "平均餘命" },
+      { v: 90, label: "90 歲", tag: "★ 推薦" },
+      { v: 95, label: "95 歲", tag: "長壽安心" },
+      { v: 100, label: "100 歲", tag: "百歲規劃" }
+    ];
+
     box.innerHTML = `
       <div class="space-y-1">
         <h2 class="text-lg font-bold text-[var(--foreground)]">第一步：設定你的年齡與退休時間軸</h2>
-        <p class="text-xs text-[var(--muted-foreground)]">時間是複利最強的放大器，先確立我們有多少年可以讓大盤 ETF 滾雪球</p>
+        <p class="text-xs text-[var(--muted-foreground)]">可拖動拉桿、直接打字輸入數字，或點選下方快速推薦值</p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Current Age -->
         <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
-          <div class="flex justify-between items-baseline">
-            <label class="text-sm font-semibold text-[var(--foreground)]">你現在幾歲？</label>
-            <span id="lblCurAge" class="text-2xl font-bold font-mono tabular-nums text-[var(--primary)]">${a.currentAge} 歲</span>
+          <div class="flex justify-between items-center gap-2">
+            <label for="numCurAge" class="text-sm font-semibold text-[var(--foreground)]">你現在幾歲？</label>
+            <div class="flex items-center gap-1.5">
+              <input id="numCurAge" type="number" min="18" max="75" value="${a.currentAge}"
+                class="w-16 text-right font-mono tabular-nums text-lg font-bold text-[var(--primary)] bg-[var(--card)] border border-[var(--border)] rounded-lg px-2 py-1 focus:outline-none focus:border-[var(--primary)]" />
+              <span class="text-sm font-medium text-[var(--muted-foreground)]">歲</span>
+            </div>
           </div>
-          <input id="inpCurAge" type="range" min="18" max="65" value="${a.currentAge}" class="w-full cursor-pointer" />
+          <input id="inpCurAge" type="range" min="18" max="70" value="${Math.min(70, a.currentAge)}" class="w-full cursor-pointer" />
           <div class="flex flex-wrap gap-1.5">
-            ${[25,30,35,40,45,50].map(v => `<button type="button" data-curage="${v}" class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer">${v}歲</button>`).join("")}
+            ${[25,30,35,40,45,50].map(v => `<button type="button" data-curage="${v}" class="px-2.5 py-1 rounded-md text-xs border transition cursor-pointer ${a.currentAge === v ? "border-[var(--primary)] bg-[var(--secondary)] text-[var(--foreground)] font-semibold" : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]"}">${v}歲</button>`).join("")}
           </div>
         </div>
 
+        <!-- Retire Age -->
         <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
-          <div class="flex justify-between items-baseline">
-            <label class="text-sm font-semibold text-[var(--foreground)]">希望幾歲退休？</label>
-            <span id="lblRetAge" class="text-2xl font-bold font-mono tabular-nums text-[var(--success)]">${a.retireAge} 歲</span>
+          <div class="flex justify-between items-center gap-2">
+            <label for="numRetAge" class="text-sm font-semibold text-[var(--foreground)]">希望幾歲退休？</label>
+            <div class="flex items-center gap-1.5">
+              <input id="numRetAge" type="number" min="${minRet}" max="85" value="${a.retireAge}"
+                class="w-16 text-right font-mono tabular-nums text-lg font-bold text-[var(--success)] bg-[var(--card)] border border-[var(--border)] rounded-lg px-2 py-1 focus:outline-none focus:border-[var(--primary)]" />
+              <span class="text-sm font-medium text-[var(--muted-foreground)]">歲</span>
+            </div>
           </div>
-          <input id="inpRetAge" type="range" min="${Math.min(74, a.currentAge + 2)}" max="75" value="${a.retireAge}" class="w-full cursor-pointer" />
+          <input id="inpRetAge" type="range" min="${minRet}" max="80" value="${Math.min(80, Math.max(minRet, a.retireAge))}" class="w-full cursor-pointer" />
           <div class="flex flex-wrap gap-1.5">
-            ${[45,50,55,60,65].filter(v => v > a.currentAge).map(v => `<button type="button" data-retage="${v}" class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer">${v}歲</button>`).join("")}
+            ${[45,50,55,60,65].filter(v => v > a.currentAge).map(v => `<button type="button" data-retage="${v}" class="px-2.5 py-1 rounded-md text-xs border transition cursor-pointer ${a.retireAge === v ? "border-[var(--primary)] bg-[var(--secondary)] text-[var(--foreground)] font-semibold" : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]"}">${v}歲</button>`).join("")}
           </div>
         </div>
       </div>
 
-      <div class="p-3.5 rounded-xl bg-[var(--secondary)] flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span>複利累積期：<strong class="font-mono text-sm text-[var(--foreground)]">${yrsAcc} 年</strong></span>
-        <span>預估退休生活期：<strong class="font-mono text-sm text-[var(--foreground)]">${yrsRet} 年</strong></span>
-        <span class="text-[var(--muted-foreground)]">${a.retireAge < 65 ? `註：比 65 歲提早 ${65 - a.retireAge} 年退休，系統將精算勞保空窗期` : "已達 65 歲法定年金請領門檻"}</span>
+      <!-- Life Expectancy (Slider + Direct Typing + Recommended Quick Picks) -->
+      <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <label for="numLifeSpan" class="text-sm font-semibold text-[var(--foreground)]">預期規劃壽命（資產要撐到幾歲？）</label>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">建議設定 90～95 歲保留長壽緩衝，也可自由拉桿或輸入任何年齡</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="numLifeSpan" type="number" min="${minLife}" max="115" value="${a.lifeSpan}"
+              class="w-16 text-right font-mono tabular-nums text-lg font-bold text-[var(--foreground)] bg-[var(--card)] border border-[var(--border)] rounded-lg px-2 py-1 focus:outline-none focus:border-[var(--primary)]" />
+            <span class="text-sm font-medium text-[var(--muted-foreground)]">歲</span>
+          </div>
+        </div>
+        <input id="inpLifeSpan" type="range" min="${minLife}" max="110" value="${Math.min(110, Math.max(minLife, a.lifeSpan))}" class="w-full cursor-pointer" />
+        <div class="flex flex-wrap gap-2">
+          ${lifePresets.filter(p => p.v >= minLife).map(p => {
+            const active = a.lifeSpan === p.v;
+            const isRec = p.v === 90;
+            return `<button type="button" data-lifespan="${p.v}" class="px-3 py-1.5 rounded-lg text-xs border transition cursor-pointer flex items-center gap-1.5 ${
+              active
+                ? "border-[var(--primary)] bg-[var(--secondary)] text-[var(--foreground)] font-semibold"
+                : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]"
+            }">
+              <span>${p.label}</span>
+              <span class="${isRec ? "text-[var(--primary)] font-semibold" : "opacity-80"}">${p.tag}</span>
+            </button>`;
+          }).join("")}
+        </div>
       </div>
 
-      <div class="space-y-2.5">
-        <label class="text-sm font-semibold text-[var(--foreground)] block">預期規劃壽命（資產要撐到幾歲？）</label>
-        ${renderOptionGrid("lifeSpan", a.lifeSpan, "grid-cols-1 sm:grid-cols-3")}
+      <div id="step1Summary" class="p-3.5 rounded-xl bg-[var(--secondary)] flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span>複利累積期：<strong id="s1YrsAcc" class="font-mono text-sm text-[var(--foreground)]">${yrsAcc} 年</strong></span>
+        <span>預估退休生活期：<strong id="s1YrsRet" class="font-mono text-sm text-[var(--foreground)]">${yrsRet} 年</strong></span>
+        <span id="s1PensionNote" class="text-[var(--muted-foreground)]">${a.retireAge < 65 ? `註：比 65 歲提早 ${65 - a.retireAge} 年退休，系統將精算勞保空窗期` : "已達 65 歲法定年金請領門檻"}</span>
       </div>
     `;
 
-    const bindAge = (cur, ret) => {
-      app.ans.currentAge = cur;
-      app.ans.retireAge = Math.max(cur + 2, ret);
-      if (app.ans.lifeSpan <= app.ans.retireAge + 5) app.ans.lifeSpan = Math.min(95, app.ans.retireAge + 15);
-      renderWizard();
+    const refreshStep1Summary = () => {
+      const ya = Math.max(1, app.ans.retireAge - app.ans.currentAge);
+      const yr = Math.max(1, app.ans.lifeSpan - app.ans.retireAge);
+      document.getElementById("s1YrsAcc").textContent = `${ya} 年`;
+      document.getElementById("s1YrsRet").textContent = `${yr} 年`;
+      document.getElementById("s1PensionNote").textContent = app.ans.retireAge < 65
+        ? `註：比 65 歲提早 ${65 - app.ans.retireAge} 年退休，系統將精算勞保空窗期`
+        : "已達 65 歲法定年金請領門檻";
     };
-    document.getElementById("inpCurAge").oninput = e => bindAge(Number(e.target.value), app.ans.retireAge);
-    document.getElementById("inpRetAge").oninput = e => bindAge(app.ans.currentAge, Number(e.target.value));
-    document.querySelectorAll("[data-curage]").forEach(b => b.onclick = () => bindAge(Number(b.dataset.curage), app.ans.retireAge));
-    document.querySelectorAll("[data-retage]").forEach(b => b.onclick = () => bindAge(app.ans.currentAge, Number(b.dataset.retage)));
+
+    const commitAges = (cur, ret, life, reRender = true) => {
+      const c = Math.min(75, Math.max(18, Math.round(cur)));
+      const r = Math.min(85, Math.max(c + 1, Math.round(ret)));
+      const l = Math.min(115, Math.max(r + 5, Math.round(life)));
+      app.ans.currentAge = c;
+      app.ans.retireAge = r;
+      app.ans.lifeSpan = l;
+      if (reRender) renderWizard();
+      else refreshStep1Summary();
+    };
+
+    // Sliders: live update inputs & summary smoothly
+    document.getElementById("inpCurAge").oninput = e => {
+      const v = Number(e.target.value);
+      document.getElementById("numCurAge").value = v;
+      commitAges(v, app.ans.retireAge, app.ans.lifeSpan, false);
+      document.getElementById("numRetAge").value = app.ans.retireAge;
+      document.getElementById("inpRetAge").min = Math.min(79, app.ans.currentAge + 1);
+      document.getElementById("inpRetAge").value = Math.min(80, app.ans.retireAge);
+      document.getElementById("numLifeSpan").value = app.ans.lifeSpan;
+      document.getElementById("inpLifeSpan").min = Math.min(109, app.ans.retireAge + 5);
+      document.getElementById("inpLifeSpan").value = Math.min(110, app.ans.lifeSpan);
+    };
+    document.getElementById("inpCurAge").onchange = () => renderWizard();
+
+    document.getElementById("inpRetAge").oninput = e => {
+      const v = Number(e.target.value);
+      document.getElementById("numRetAge").value = v;
+      commitAges(app.ans.currentAge, v, app.ans.lifeSpan, false);
+      document.getElementById("numLifeSpan").value = app.ans.lifeSpan;
+      document.getElementById("inpLifeSpan").min = Math.min(109, app.ans.retireAge + 5);
+      document.getElementById("inpLifeSpan").value = Math.min(110, app.ans.lifeSpan);
+    };
+    document.getElementById("inpRetAge").onchange = () => renderWizard();
+
+    document.getElementById("inpLifeSpan").oninput = e => {
+      const v = Number(e.target.value);
+      document.getElementById("numLifeSpan").value = v;
+      commitAges(app.ans.currentAge, app.ans.retireAge, v, false);
+    };
+    document.getElementById("inpLifeSpan").onchange = () => renderWizard();
+
+    // Direct typing inputs: live sync when valid, clamp & refresh highlights on blur/Enter
+    const bindNum = (id, sliderId, onValid, onCommit) => {
+      const el = document.getElementById(id);
+      el.oninput = () => {
+        const v = Number(el.value);
+        if (el.value !== "" && !Number.isNaN(v)) onValid(v);
+      };
+      el.onchange = () => onCommit(Number(el.value));
+    };
+    bindNum("numCurAge", "inpCurAge",
+      v => { if (v >= 18 && v <= 75) { document.getElementById("inpCurAge").value = Math.min(70, v); commitAges(v, app.ans.retireAge, app.ans.lifeSpan, false); } },
+      v => commitAges(Number.isNaN(v) ? app.ans.currentAge : v, app.ans.retireAge, app.ans.lifeSpan, true)
+    );
+    bindNum("numRetAge", "inpRetAge",
+      v => { if (v > app.ans.currentAge && v <= 85) { document.getElementById("inpRetAge").value = Math.min(80, v); commitAges(app.ans.currentAge, v, app.ans.lifeSpan, false); } },
+      v => commitAges(app.ans.currentAge, Number.isNaN(v) ? app.ans.retireAge : v, app.ans.lifeSpan, true)
+    );
+    bindNum("numLifeSpan", "inpLifeSpan",
+      v => { if (v >= app.ans.retireAge + 5 && v <= 115) { document.getElementById("inpLifeSpan").value = Math.min(110, v); commitAges(app.ans.currentAge, app.ans.retireAge, v, false); } },
+      v => commitAges(app.ans.currentAge, app.ans.retireAge, Number.isNaN(v) ? app.ans.lifeSpan : v, true)
+    );
+
+    // Quick-pick buttons
+    document.querySelectorAll("[data-curage]").forEach(b => b.onclick = () => commitAges(Number(b.dataset.curage), app.ans.retireAge, app.ans.lifeSpan, true));
+    document.querySelectorAll("[data-retage]").forEach(b => b.onclick = () => commitAges(app.ans.currentAge, Number(b.dataset.retage), app.ans.lifeSpan, true));
+    document.querySelectorAll("[data-lifespan]").forEach(b => b.onclick = () => commitAges(app.ans.currentAge, app.ans.retireAge, Number(b.dataset.lifespan), true));
   }
 
   else if (app.step === 2) {
@@ -985,15 +1116,65 @@ function renderWizard() {
   }
 
   else if (app.step === 3) {
+    const isMort = a.housing === "mortgage";
+    const mortEndAge = a.currentAge + a.mortgageYearsLeft;
+    const remAfterRet = mortEndAge - a.retireAge;
     box.innerHTML = `
       <div class="space-y-1">
         <h2 class="text-lg font-bold text-[var(--foreground)]">第三步：勾選你想要的退休生活品質</h2>
         <p class="text-xs text-[var(--muted-foreground)]">用具體的生活情境幫你精算「今日購買力」下的每月花費（系統已自動依家庭人數加權，並於試算時加入通膨）</p>
       </div>
 
-      <div class="space-y-2.5">
-        <label class="text-sm font-semibold text-[var(--foreground)] block">1. 退休後的居住型態</label>
+      <div class="space-y-3">
+        <label class="text-sm font-semibold text-[var(--foreground)] block">1. 居住型態與房貸狀況</label>
         ${renderOptionGrid("housing", a.housing, "grid-cols-1 sm:grid-cols-2")}
+
+        ${isMort ? `
+        <div class="p-4 rounded-xl border border-[var(--primary)] bg-[var(--secondary)] space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-[var(--primary)]">房貸明細設定（房貸為固定月付金，不隨通膨上漲，繳清後即歸零）</span>
+            <span id="mortStatusBadge" class="text-xs font-mono font-semibold text-[var(--foreground)]">
+              預計 ${mortEndAge} 歲繳清${remAfterRet > 0 ? `（退休後剩 ${remAfterRet} 年）` : "（退休前已繳清）"}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2.5">
+              <div class="flex justify-between items-center gap-2">
+                <label for="numMortMo" class="text-xs font-semibold text-[var(--foreground)]">每月房貸金額</label>
+                <div class="flex items-center gap-1">
+                  <span class="text-xs text-[var(--muted-foreground)]">NT$</span>
+                  <input id="numMortMo" type="number" min="0" max="500000" step="1000" value="${a.mortgageMonthly}"
+                    class="w-24 text-right font-mono tabular-nums text-sm font-bold text-[var(--foreground)] bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-0.5 focus:outline-none focus:border-[var(--primary)]" />
+                </div>
+              </div>
+              <input id="inpMortMo" type="range" min="5000" max="150000" step="1000" value="${Math.min(150000, Math.max(5000, a.mortgageMonthly))}" class="w-full cursor-pointer" />
+              <div class="flex flex-wrap gap-1.5">
+                ${[20000, 35000, 50000, 70000].map(v => `<button type="button" data-mortmo="${v}" class="px-2 py-0.5 rounded text-xs border cursor-pointer ${a.mortgageMonthly === v ? "border-[var(--primary)] bg-[var(--secondary)] font-semibold" : "border-[var(--border)] text-[var(--muted-foreground)]"}">${v/10000}萬</button>`).join("")}
+              </div>
+            </div>
+
+            <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2.5">
+              <div class="flex justify-between items-center gap-2">
+                <label for="numMortYrs" class="text-xs font-semibold text-[var(--foreground)]">房貸還剩幾年</label>
+                <div class="flex items-center gap-1">
+                  <input id="numMortYrs" type="number" min="1" max="40" step="1" value="${a.mortgageYearsLeft}"
+                    class="w-16 text-right font-mono tabular-nums text-sm font-bold text-[var(--foreground)] bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-0.5 focus:outline-none focus:border-[var(--primary)]" />
+                  <span class="text-xs text-[var(--muted-foreground)]">年</span>
+                </div>
+              </div>
+              <input id="inpMortYrs" type="range" min="1" max="40" step="1" value="${Math.min(40, Math.max(1, a.mortgageYearsLeft))}" class="w-full cursor-pointer" />
+              <div class="flex flex-wrap gap-1.5">
+                ${[10, 20, 30, 40].map(v => `<button type="button" data-mortyrs="${v}" class="px-2 py-0.5 rounded text-xs border cursor-pointer ${a.mortgageYearsLeft === v ? "border-[var(--primary)] bg-[var(--secondary)] font-semibold" : "border-[var(--border)] text-[var(--muted-foreground)]"}">${v}年</button>`).join("")}
+              </div>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer select-none">
+            <input id="chkMortRedirect" type="checkbox" ${a.mortgageRedirect ? "checked" : ""} class="cursor-pointer" />
+            <span>若在退休前就還清房貸，將省下的月付金自動轉投入大盤 ETF（加速累積）</span>
+          </label>
+        </div>` : ""}
       </div>
 
       <div class="space-y-2.5">
@@ -1011,36 +1192,91 @@ function renderWizard() {
         ${renderOptionGrid("medical", a.medical, "grid-cols-1 sm:grid-cols-3")}
       </div>
     `;
+
+    if (isMort) {
+      const refreshMortBadge = () => {
+        const endA = app.ans.currentAge + app.ans.mortgageYearsLeft;
+        const rem = endA - app.ans.retireAge;
+        document.getElementById("mortStatusBadge").textContent =
+          `預計 ${endA} 歲繳清${rem > 0 ? `（退休後剩 ${rem} 年）` : "（退休前已繳清）"}`;
+      };
+      document.getElementById("inpMortMo").oninput = e => {
+        app.ans.mortgageMonthly = Number(e.target.value);
+        document.getElementById("numMortMo").value = app.ans.mortgageMonthly;
+      };
+      document.getElementById("numMortMo").oninput = e => {
+        const v = Number(e.target.value);
+        if (e.target.value !== "" && !Number.isNaN(v) && v >= 0) {
+          app.ans.mortgageMonthly = Math.round(v);
+          document.getElementById("inpMortMo").value = Math.min(150000, Math.max(5000, app.ans.mortgageMonthly));
+        }
+      };
+      document.getElementById("numMortMo").onchange = e => {
+        app.ans.mortgageMonthly = Math.max(0, Math.round(Number(e.target.value) || 0));
+        renderWizard();
+      };
+      document.getElementById("inpMortYrs").oninput = e => {
+        app.ans.mortgageYearsLeft = Number(e.target.value);
+        document.getElementById("numMortYrs").value = app.ans.mortgageYearsLeft;
+        refreshMortBadge();
+      };
+      document.getElementById("numMortYrs").oninput = e => {
+        const v = Number(e.target.value);
+        if (e.target.value !== "" && !Number.isNaN(v) && v >= 1 && v <= 40) {
+          app.ans.mortgageYearsLeft = Math.round(v);
+          document.getElementById("inpMortYrs").value = app.ans.mortgageYearsLeft;
+          refreshMortBadge();
+        }
+      };
+      document.getElementById("numMortYrs").onchange = e => {
+        app.ans.mortgageYearsLeft = Math.min(40, Math.max(1, Math.round(Number(e.target.value) || 20)));
+        renderWizard();
+      };
+      document.getElementById("chkMortRedirect").onchange = e => {
+        app.ans.mortgageRedirect = e.target.checked;
+      };
+      document.querySelectorAll("[data-mortmo]").forEach(b => b.onclick = () => { app.ans.mortgageMonthly = Number(b.dataset.mortmo); renderWizard(); });
+      document.querySelectorAll("[data-mortyrs]").forEach(b => b.onclick = () => { app.ans.mortgageYearsLeft = Number(b.dataset.mortyrs); renderWizard(); });
+    }
   }
 
   else if (app.step === 4) {
     const brk = calcExpenseBreakdown(a);
+    const savWan = Math.round(a.currentSavings / 10000);
     box.innerHTML = `
       <div class="space-y-1">
         <h2 class="text-lg font-bold text-[var(--foreground)]">第四步：盤點目前起跑點與退休金來源</h2>
-        <p class="text-xs text-[var(--muted-foreground)]">輸入你現在已有的投資部位與每月定期定額能力，檢驗距離目標有多近</p>
+        <p class="text-xs text-[var(--muted-foreground)]">可拖動拉桿或直接打字輸入你現有的投資部位與每月定期定額能力</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
-          <div class="flex justify-between items-baseline">
-            <label class="text-sm font-semibold text-[var(--foreground)]">目前已累積投資資產（起跑本金）</label>
-            <span id="lblSav" class="text-xl font-bold font-mono tabular-nums text-[var(--primary)]">${fmtWan(a.currentSavings)}</span>
+          <div class="flex justify-between items-center gap-2">
+            <label for="numSavWan" class="text-sm font-semibold text-[var(--foreground)]">目前已累積投資資產</label>
+            <div class="flex items-center gap-1.5">
+              <input id="numSavWan" type="number" min="0" max="50000" step="10" value="${savWan}"
+                class="w-24 text-right font-mono tabular-nums text-lg font-bold text-[var(--primary)] bg-[var(--card)] border border-[var(--border)] rounded-lg px-2 py-1 focus:outline-none focus:border-[var(--primary)]" />
+              <span class="text-sm font-medium text-[var(--muted-foreground)]">萬元</span>
+            </div>
           </div>
-          <input id="inpSav" type="range" min="0" max="20000000" step="100000" value="${a.currentSavings}" class="w-full cursor-pointer" />
+          <input id="inpSav" type="range" min="0" max="20000000" step="100000" value="${Math.min(20000000, a.currentSavings)}" class="w-full cursor-pointer" />
           <div class="flex flex-wrap gap-1.5">
-            ${[0, 300000, 1000000, 3000000, 5000000, 10000000].map(v => `<button type="button" data-sav="${v}" class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer">${v===0?"0元":fmtWan(v)}</button>`).join("")}
+            ${[0, 300000, 1000000, 3000000, 5000000, 10000000].map(v => `<button type="button" data-sav="${v}" class="px-2.5 py-1 rounded-md text-xs border transition cursor-pointer ${a.currentSavings === v ? "border-[var(--primary)] bg-[var(--secondary)] text-[var(--foreground)] font-semibold" : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]"}">${v===0?"0元":fmtWan(v)}</button>`).join("")}
           </div>
         </div>
 
         <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
-          <div class="flex justify-between items-baseline">
-            <label class="text-sm font-semibold text-[var(--foreground)]">每月定期定額大盤 ETF 金額</label>
-            <span id="lblMoInv" class="text-xl font-bold font-mono tabular-nums text-[var(--success)]">${fmtNT(a.monthlyInvest)}</span>
+          <div class="flex justify-between items-center gap-2">
+            <label for="numMoInv" class="text-sm font-semibold text-[var(--foreground)]">每月定期定額金額</label>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs text-[var(--muted-foreground)]">NT$</span>
+              <input id="numMoInv" type="number" min="0" max="1000000" step="1000" value="${a.monthlyInvest}"
+                class="w-28 text-right font-mono tabular-nums text-lg font-bold text-[var(--success)] bg-[var(--card)] border border-[var(--border)] rounded-lg px-2 py-1 focus:outline-none focus:border-[var(--primary)]" />
+            </div>
           </div>
-          <input id="inpMoInv" type="range" min="3000" max="200000" step="1000" value="${a.monthlyInvest}" class="w-full cursor-pointer" />
+          <input id="inpMoInv" type="range" min="3000" max="200000" step="1000" value="${Math.min(200000, Math.max(3000, a.monthlyInvest))}" class="w-full cursor-pointer" />
           <div class="flex flex-wrap gap-1.5">
-            ${[10000, 20000, 30000, 50000, 80000].map(v => `<button type="button" data-moinv="${v}" class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer">${(v/10000)}萬</button>`).join("")}
+            ${[10000, 20000, 30000, 50000, 80000].map(v => `<button type="button" data-moinv="${v}" class="px-2.5 py-1 rounded-md text-xs border transition cursor-pointer ${a.monthlyInvest === v ? "border-[var(--primary)] bg-[var(--secondary)] text-[var(--foreground)] font-semibold" : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]"}">${(v/10000)}萬</button>`).join("")}
           </div>
           ${brk.kidsMonthlyToday > 0 ? `<p class="text-xs text-[var(--warning)]">提醒：你選擇了育兒規劃（平均約 ${fmtNT(brk.kidsMonthlyToday)}/月×20年），系統試算時會自動從家庭現金流扣除這筆階段性育兒支出，請填入「扣除日常費、但尚未扣育兒費前」的家庭儲蓄力。</p>` : ""}
         </div>
@@ -1054,12 +1290,37 @@ function renderWizard() {
 
     document.getElementById("inpSav").oninput = e => {
       app.ans.currentSavings = Number(e.target.value);
-      document.getElementById("lblSav").textContent = fmtWan(app.ans.currentSavings);
+      document.getElementById("numSavWan").value = Math.round(app.ans.currentSavings / 10000);
     };
+    document.getElementById("numSavWan").oninput = e => {
+      const v = Number(e.target.value);
+      if (e.target.value !== "" && !Number.isNaN(v) && v >= 0) {
+        app.ans.currentSavings = Math.round(v * 10000);
+        document.getElementById("inpSav").value = Math.min(20000000, app.ans.currentSavings);
+      }
+    };
+    document.getElementById("numSavWan").onchange = e => {
+      const v = Math.max(0, Number(e.target.value) || 0);
+      app.ans.currentSavings = Math.round(v * 10000);
+      renderWizard();
+    };
+
     document.getElementById("inpMoInv").oninput = e => {
       app.ans.monthlyInvest = Number(e.target.value);
-      document.getElementById("lblMoInv").textContent = fmtNT(app.ans.monthlyInvest);
+      document.getElementById("numMoInv").value = app.ans.monthlyInvest;
     };
+    document.getElementById("numMoInv").oninput = e => {
+      const v = Number(e.target.value);
+      if (e.target.value !== "" && !Number.isNaN(v) && v >= 0) {
+        app.ans.monthlyInvest = Math.round(v);
+        document.getElementById("inpMoInv").value = Math.min(200000, Math.max(3000, app.ans.monthlyInvest));
+      }
+    };
+    document.getElementById("numMoInv").onchange = e => {
+      app.ans.monthlyInvest = Math.max(0, Math.round(Number(e.target.value) || 0));
+      renderWizard();
+    };
+
     document.querySelectorAll("[data-sav]").forEach(b => b.onclick = () => { app.ans.currentSavings = Number(b.dataset.sav); renderWizard(); });
     document.querySelectorAll("[data-moinv]").forEach(b => b.onclick = () => { app.ans.monthlyInvest = Number(b.dataset.moinv); renderWizard(); });
   }
@@ -1139,12 +1400,15 @@ function buildEffectiveParams() {
   return {
     currentAge: a.currentAge,
     retireAge: sb.retireAge ?? a.retireAge,
-    lifeSpan: Math.max((sb.retireAge ?? a.retireAge) + 10, a.lifeSpan),
+    lifeSpan: Math.max((sb.retireAge ?? a.retireAge) + 5, a.lifeSpan),
     currentSavings: a.currentSavings,
     monthlyInvest: sb.monthlyInvest ?? a.monthlyInvest,
     monthlyExpenseToday: sb.monthlyExpenseToday ?? brk.totalMonthlyToday,
     kidsTotalToday: brk.kidsTotalToday,
     kidsYears: brk.kidsYears,
+    mortgageMonthly: a.housing === "mortgage" ? a.mortgageMonthly : 0,
+    mortgageYearsLeft: a.housing === "mortgage" ? a.mortgageYearsLeft : 0,
+    mortgageRedirect: a.mortgageRedirect,
     pensionMonthly65Today: brk.pensionMonthly65Today,
     nomReturnPct: sb.nomReturnPct ?? strat.nomReturn,
     retireReturnPct: Math.min(sb.nomReturnPct ?? strat.nomReturn, strat.retireReturn),
@@ -1165,14 +1429,19 @@ function renderReport() {
   const isSuccess = sim.coveragePct >= 100 && sim.depletedAge === null;
   const earlyYrs = sim.projectedFireAge !== null ? (p.retireAge - sim.projectedFireAge) : -99;
 
-  // Sync compact inline controls
+  // Sync compact inline controls (sliders + number inputs)
   const moSlider = document.getElementById("sbMonthly");
   if (p.monthlyInvest > Number(moSlider.max)) moSlider.max = Math.ceil(p.monthlyInvest / 10000) * 10000;
   moSlider.value = p.monthlyInvest;
-  document.getElementById("sbMonthlyVal").textContent = fmtNT(p.monthlyInvest) + " / 月";
-  document.getElementById("sbRetireAge").min = Math.min(74, p.currentAge + 2);
-  document.getElementById("sbRetireAge").value = p.retireAge;
-  document.getElementById("sbRetireAgeVal").textContent = `${p.retireAge} 歲`;
+  const moNum = document.getElementById("sbMonthlyNum");
+  if (document.activeElement !== moNum) moNum.value = p.monthlyInvest;
+
+  const retSlider = document.getElementById("sbRetireAge");
+  retSlider.min = Math.min(79, p.currentAge + 1);
+  retSlider.value = Math.min(80, p.retireAge);
+  const retNum = document.getElementById("sbRetireAgeNum");
+  retNum.min = Math.min(79, p.currentAge + 1);
+  if (document.activeElement !== retNum) retNum.value = p.retireAge;
   document.getElementById("sbCrashTest").checked = app.crashTest;
 
   // BLOCK 1: Hero Conclusion
@@ -1301,6 +1570,13 @@ function renderReport() {
 
   const kidOpt = getOpt("kids", app.ans.kids);
   const notes = [];
+  if (p.mortgageMonthly > 0 && sim.mortgageEndAge > 0) {
+    if (sim.mortgageEndAge > p.retireAge) {
+      notes.push(`房貸每月 ${fmtNT(p.mortgageMonthly)}（固定不漲通膨），預計 ${sim.mortgageEndAge} 歲繳清，退休後尚餘 ${sim.mortgageEndAge - p.retireAge} 年房貸已精確計入退休目標`);
+    } else {
+      notes.push(`房貸每月 ${fmtNT(p.mortgageMonthly)} 預計 ${sim.mortgageEndAge} 歲（退休前）繳清${p.mortgageRedirect ? "，還清後將省下月付金自動轉投大盤 ETF" : ""}`);
+    }
+  }
   if (kidOpt.totalCost > 0) notes.push(`育兒預算已計入工作期前 ${kidOpt.years} 年（總計 ${fmtWan(kidOpt.totalCost)}），退休後不重複計算`);
   if (p.pensionMonthly65Today > 0) notes.push(`勞保＋勞退於 65 歲起每月折抵 ${fmtNT(p.pensionMonthly65Today)}（今日幣值）`);
   else notes.push("本次試算採保守標準，未計入政府年金");
@@ -1347,11 +1623,14 @@ function renderReport() {
   `).join("");
 
   const keyAges = new Set([p.currentAge, p.retireAge, 65, p.lifeSpan]);
+  if (sim.mortgageEndAge > p.currentAge && sim.mortgageEndAge <= p.lifeSpan) keyAges.add(sim.mortgageEndAge);
   for (let a = Math.ceil(p.currentAge / 10) * 10; a <= p.lifeSpan; a += 10) keyAges.add(a);
   const milestoneRows = sim.rows.filter(r => keyAges.has(r.age));
   document.getElementById("milestoneBody").innerHTML = milestoneRows.map(r => {
     const isRetMark = r.age === p.retireAge;
-    const stage = r.age < p.retireAge ? "累積期" : (r.age === p.retireAge ? "★ 退休起點" : (r.age >= 65 && p.pensionMonthly65Today > 0 ? "提領＋年金" : "提領期"));
+    let stage = r.age < p.retireAge ? "累積期" : (r.age === p.retireAge ? "★ 退休起點" : (r.age >= 65 && p.pensionMonthly65Today > 0 ? "提領＋年金" : "提領期"));
+    if (sim.mortgageEndAge > 0 && r.age === sim.mortgageEndAge) stage += " (房貸繳清)";
+    else if (r.isRetired && r.hasMortgageThisYr) stage += " (含房貸)";
     return `<tr class="${isRetMark ? "bg-[var(--secondary)] font-semibold" : ""}">
       <td class="py-2 pr-3 text-[var(--foreground)]">${r.age} 歲</td>
       <td class="py-2 px-2 font-sans ${isRetMark ? "text-[var(--primary)]" : "text-[var(--muted-foreground)]"}">${stage}</td>
@@ -1524,7 +1803,22 @@ function updateSandbox(key, val) {
   renderReport();
 }
 document.getElementById("sbMonthly").oninput = e => updateSandbox("monthlyInvest", Number(e.target.value));
+document.getElementById("sbMonthlyNum").oninput = e => {
+  const v = Number(e.target.value);
+  if (e.target.value !== "" && !Number.isNaN(v) && v >= 0) updateSandbox("monthlyInvest", Math.round(v));
+};
+document.getElementById("sbMonthlyNum").onchange = e => {
+  updateSandbox("monthlyInvest", Math.max(0, Math.round(Number(e.target.value) || 0)));
+};
 document.getElementById("sbRetireAge").oninput = e => updateSandbox("retireAge", Number(e.target.value));
+document.getElementById("sbRetireAgeNum").oninput = e => {
+  const v = Number(e.target.value);
+  if (e.target.value !== "" && !Number.isNaN(v) && v > app.ans.currentAge && v <= 85) updateSandbox("retireAge", Math.round(v));
+};
+document.getElementById("sbRetireAgeNum").onchange = e => {
+  const v = Math.min(85, Math.max(app.ans.currentAge + 1, Math.round(Number(e.target.value) || app.ans.retireAge)));
+  updateSandbox("retireAge", v);
+};
 document.getElementById("sbCrashTest").onchange = e => { app.crashTest = e.target.checked; renderReport(); };
 document.getElementById("btnResetSandbox").onclick = () => { app.sandbox = null; app.crashTest = false; renderReport(); };
 
