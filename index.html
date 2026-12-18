@@ -114,13 +114,13 @@
 
       <!-- Region Switcher + Quick Actions -->
       <div class="flex items-center gap-2 flex-wrap">
-        <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5 text-xs" role="group" aria-label="切換生活地區">
+        <div id="navRegionGroup" class="hidden inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5 text-xs" role="group" aria-label="切換生活地區">
           <button type="button" data-region="tw" class="reg-btn px-2.5 py-1 rounded-md font-medium transition cursor-pointer">台灣 NT$</button>
           <button type="button" data-region="us" class="reg-btn px-2.5 py-1 rounded-md font-medium transition cursor-pointer">美國 USD</button>
           <button type="button" data-region="eu" class="reg-btn px-2.5 py-1 rounded-md font-medium transition cursor-pointer">歐洲 EUR</button>
         </div>
         <button id="btnThemeToggle" class="text-xs px-2.5 py-1.5 rounded-lg border border-border hover:bg-secondary transition cursor-pointer" title="切換深色／淺色模式">深／淺色</button>
-        <button id="btnQuickDemo" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
+        <button id="btnQuickDemo" class="hidden px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
           看範例
         </button>
         <button id="btnToggleView" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
@@ -131,8 +131,92 @@
   </nav>
 
   <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <!-- ==================== VIEW 0: OPENING REGION SELECTION ==================== -->
+    <section id="viewWelcome" class="py-4 sm:py-10 space-y-8 fade-in">
+      <div class="text-center max-w-2xl mx-auto space-y-3">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--primary)]">
+          大盤 ETF 財富自由規劃器
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-bold tracking-tight text-[var(--foreground)]">
+          你預計在哪個地區生活與退休？
+        </h1>
+        <p class="text-sm sm:text-base text-[var(--muted-foreground)] leading-relaxed">
+          先選擇未來的居住地區，系統會自動切換當地幣別、生活與醫療物價、房貸參數、法定退休金年齡與大盤 ETF 配置。
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        <button type="button" data-start-region="tw" class="opt-card group text-left p-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex flex-col justify-between gap-6 cursor-pointer">
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-semibold text-[var(--primary)]">TAIWAN</div>
+                <h2 class="text-xl font-bold text-[var(--foreground)] mt-0.5">台灣生活</h2>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-[var(--secondary)] text-[var(--foreground)]">NT$ 台幣</span>
+            </div>
+            <ul class="space-y-2 text-xs text-[var(--muted-foreground)] leading-relaxed">
+              <li>• 65 歲勞保年金＋勞退銜接計算</li>
+              <li>• 健保低醫療成本、常見自住／房貸結構</li>
+              <li>• 0050 搭配美股大盤（00646／VOO／VT）</li>
+            </ul>
+          </div>
+          <div class="pt-3 border-t border-[var(--card-border)] flex items-center justify-between text-xs font-semibold text-[var(--primary)]">
+            <span>選擇台灣開始規劃</span>
+            <span class="transition-transform group-hover:translate-x-1">→</span>
+          </div>
+        </button>
+
+        <button type="button" data-start-region="us" class="opt-card group text-left p-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex flex-col justify-between gap-6 cursor-pointer">
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-semibold text-[var(--primary)]">UNITED STATES</div>
+                <h2 class="text-xl font-bold text-[var(--foreground)] mt-0.5">美國生活</h2>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-[var(--secondary)] text-[var(--foreground)]">USD $</span>
+            </div>
+            <ul class="space-y-2 text-xs text-[var(--muted-foreground)] leading-relaxed">
+              <li>• 67 歲 Social Security 社安金銜接</li>
+              <li>• 納入 Property Tax／HOA、ACA 醫療與 529 育兒</li>
+              <li>• VTI／VOO＋VXUS 或 VT，搭配 401(k)／HSA</li>
+            </ul>
+          </div>
+          <div class="pt-3 border-t border-[var(--card-border)] flex items-center justify-between text-xs font-semibold text-[var(--primary)]">
+            <span>選擇美國開始規劃</span>
+            <span class="transition-transform group-hover:translate-x-1">→</span>
+          </div>
+        </button>
+
+        <button type="button" data-start-region="eu" class="opt-card group text-left p-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex flex-col justify-between gap-6 cursor-pointer">
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-semibold text-[var(--primary)]">EUROPE</div>
+                <h2 class="text-xl font-bold text-[var(--foreground)] mt-0.5">歐洲生活</h2>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-[var(--secondary)] text-[var(--foreground)]">EUR €</span>
+            </div>
+            <ul class="space-y-2 text-xs text-[var(--muted-foreground)] leading-relaxed">
+              <li>• 67 歲歐洲公共年金銜接計算</li>
+              <li>• 公立醫療與平價高等教育物價結構</li>
+              <li>• 愛爾蘭累積型 UCITS（VWCE／CSPX／AGGH）</li>
+            </ul>
+          </div>
+          <div class="pt-3 border-t border-[var(--card-border)] flex items-center justify-between text-xs font-semibold text-[var(--primary)]">
+            <span>選擇歐洲開始規劃</span>
+            <span class="transition-transform group-hover:translate-x-1">→</span>
+          </div>
+        </button>
+      </div>
+
+      <p class="text-center text-xs text-[var(--muted-foreground)]">
+        填寫過程中隨時可在上方切換地區，快速比較不同國家的退休門檻與定期定額需求
+      </p>
+    </section>
+
     <!-- ==================== VIEW 1: WIZARD QUESTIONNAIRE ==================== -->
-    <section id="viewWizard" class="space-y-6 fade-in">
+    <section id="viewWizard" class="hidden space-y-6 fade-in">
       <header class="space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
@@ -816,7 +900,7 @@ function detectInitialRegion() {
     const q = new URLSearchParams(window.location.search).get("region");
     if (q && REGIONS[q.toLowerCase()]) return q.toLowerCase();
   } catch (_) {}
-  return "tw";
+  return null;
 }
 
 function makeDefaultAnswers(regId) {
@@ -845,10 +929,11 @@ function makeDefaultAnswers(regId) {
   };
 }
 
-const initReg = detectInitialRegion();
+const initRegParam = detectInitialRegion();
+const initReg = initRegParam || "tw";
 let app = {
   region: initReg,
-  view: "wizard",
+  view: initRegParam ? "wizard" : "welcome",
   step: 1,
   ans: makeDefaultAnswers(initReg),
   sandbox: null,
@@ -1154,6 +1239,18 @@ function solveRequiredMonthly(params, targetRetireAge, annualStepUpRate = 0) {
 }
 
 // ==================== REGION SWITCHING ====================
+function startWithRegion(regId) {
+  if (!REGIONS[regId]) return;
+  app.region = regId;
+  app.ans = makeDefaultAnswers(regId);
+  app.step = 1;
+  app.sandbox = null;
+  app.crashTest = false;
+  app.brokerMode = "a";
+  app.showSingleKids = false;
+  switchView("wizard");
+}
+
 function switchRegion(newRegId) {
   if (!REGIONS[newRegId] || newRegId === app.region) {
     syncRegionButtons();
@@ -1169,15 +1266,9 @@ function switchRegion(newRegId) {
   app.sandbox = null;
   app.brokerMode = "a";
 
-  try {
-    const url = new URL(window.location.href);
-    url.searchParams.set("region", newRegId);
-    window.history.replaceState({}, "", url.toString());
-  } catch (_) {}
-
   syncRegionButtons();
   if (app.view === "wizard") renderWizard();
-  else renderReport();
+  else if (app.view === "report") renderReport();
 }
 
 function syncRegionButtons() {
@@ -1190,8 +1281,9 @@ function syncRegionButtons() {
   });
   document.getElementById("wizTitle").textContent = `勾勒你的理想退休生活（${R.name}）`;
   document.getElementById("wizSubtitle").textContent = R.subtitle;
-  document.getElementById("footerModelNote").textContent =
-    `目前地區：${R.name} (${R.currencyCode})｜月複利累積＋通膨調整提領＋${R.pensionAge} 歲${R.pensionName}銜接＋退前 5 年降溫`;
+  document.getElementById("footerModelNote").textContent = app.view === "welcome"
+    ? "支援台灣 (NT$)、美國 (USD)、歐洲 (EUR) 三地大盤 ETF 退休與財務自由模擬"
+    : `目前地區：${R.name} (${R.currencyCode})｜月複利累積＋通膨調整提領＋${R.pensionAge} 歲${R.pensionName}銜接＋退前 5 年降溫`;
 }
 
 // ==================== RENDER WIZARD ====================
@@ -1307,26 +1399,6 @@ function renderWizard() {
     ];
 
     box.innerHTML = `
-      <!-- Region Selection Cards right inside Step 1 -->
-      <div class="space-y-2.5 pb-4 border-b border-[var(--card-border)]">
-        <label class="text-sm font-semibold text-[var(--foreground)] block">選擇預計退休與生活的地區（自動切換當地物價、幣別、年金與 ETF）</label>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          ${[
-            { id: "tw", title: "台灣生活版 (NT$)", sub: "台幣計價・勞保 65 歲・0050／台美 ETF" },
-            { id: "us", title: "美國生活版 (USD $)", sub: "美元計價・社安金 67 歲・VOO／VT／401k" },
-            { id: "eu", title: "歐洲生活版 (EUR €)", sub: "歐元計價・公醫 67 歲・VWCE／CSPX UCITS" }
-          ].map(rc => {
-            const active = app.region === rc.id;
-            return `<button type="button" data-pickreg="${rc.id}" class="opt-card text-left p-3 rounded-xl border cursor-pointer ${
-              active ? "border-[var(--primary)] bg-[var(--secondary)]" : "border-[var(--border)] bg-[var(--background)] hover:border-[var(--muted-foreground)]"
-            }">
-              <div class="text-sm font-bold text-[var(--foreground)]">${rc.title}</div>
-              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${rc.sub}</div>
-            </button>`;
-          }).join("")}
-        </div>
-      </div>
-
       <div class="space-y-1">
         <h2 class="text-lg font-bold text-[var(--foreground)]">第一步：設定你的年齡與退休時間軸</h2>
         <p class="text-xs text-[var(--muted-foreground)]">可拖動拉桿、直接打字輸入數字，或點選下方快速推薦值</p>
@@ -1397,8 +1469,6 @@ function renderWizard() {
         <span id="s1PensionNote" class="text-[var(--muted-foreground)]">${a.retireAge < R.pensionAge ? `註：比 ${R.pensionAge} 歲提早 ${R.pensionAge - a.retireAge} 年退休，系統將精算${R.pensionName}空窗期` : `已達 ${R.pensionAge} 歲法定年金請領門檻`}</span>
       </div>
     `;
-
-    document.querySelectorAll("[data-pickreg]").forEach(b => b.onclick = () => switchRegion(b.dataset.pickreg));
 
     const refreshStep1Summary = () => {
       const ya = Math.max(1, app.ans.retireAge - app.ans.currentAge);
@@ -1848,7 +1918,9 @@ function renderWizard() {
     };
   });
 
-  document.getElementById("btnPrev").disabled = app.step === 1;
+  const prevBtn = document.getElementById("btnPrev");
+  prevBtn.disabled = false;
+  prevBtn.textContent = app.step === 1 ? "← 重選地區" : "← 上一步";
   document.getElementById("btnNext").textContent = app.step === STEPS.length ? "生成我的財富自由藍圖 →" : "下一步 →";
 }
 
@@ -2214,20 +2286,34 @@ function drawLifecycleChart(sim, p) {
 // ==================== VIEW SWITCHING & EVENTS ====================
 function switchView(v) {
   app.view = v;
+  document.getElementById("viewWelcome").classList.toggle("hidden", v !== "welcome");
   document.getElementById("viewWizard").classList.toggle("hidden", v !== "wizard");
   document.getElementById("viewReport").classList.toggle("hidden", v !== "report");
-  document.getElementById("btnQuickDemo").classList.toggle("hidden", v === "report");
+  document.getElementById("navRegionGroup").classList.toggle("hidden", v === "welcome");
+  document.getElementById("btnQuickDemo").classList.toggle("hidden", v !== "wizard");
   document.getElementById("btnToggleView").classList.toggle("hidden", v !== "report");
+  syncRegionButtons();
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (v === "wizard") renderWizard();
-  else renderReport();
+  else if (v === "report") renderReport();
 }
+
+document.querySelectorAll("[data-start-region]").forEach(btn => {
+  btn.onclick = () => startWithRegion(btn.dataset.startRegion);
+});
 
 document.querySelectorAll(".reg-btn").forEach(btn => {
   btn.onclick = () => switchRegion(btn.dataset.region);
 });
 
-document.getElementById("btnPrev").onclick = () => { if (app.step > 1) { app.step--; renderWizard(); } };
+document.getElementById("btnPrev").onclick = () => {
+  if (app.step > 1) {
+    app.step--;
+    renderWizard();
+  } else {
+    switchView("welcome");
+  }
+};
 document.getElementById("btnNext").onclick = () => {
   if (app.step < STEPS.length) {
     app.step++;
@@ -2241,7 +2327,7 @@ document.getElementById("btnNext").onclick = () => {
 document.getElementById("btnQuickDemo").onclick = () => { app.sandbox = null; switchView("report"); };
 document.getElementById("btnToggleView").onclick = () => switchView("wizard");
 document.getElementById("btnEditQuiz").onclick = () => switchView("wizard");
-document.getElementById("btnLogoHome").onclick = () => { app.step = 1; switchView("wizard"); };
+document.getElementById("btnLogoHome").onclick = () => { app.step = 1; switchView("welcome"); };
 
 function updateSandbox(key, val) {
   if (!app.sandbox) app.sandbox = {};
@@ -2324,7 +2410,7 @@ document.getElementById("btnThemeToggle")?.addEventListener("click", () => {
 });
 
 // Initial Render
-renderWizard();
+switchView(app.view);
 </script>
 </body>
 </html>
